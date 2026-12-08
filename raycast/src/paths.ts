@@ -12,7 +12,7 @@ export function displayPath(path: string, full = false) {
   return tildePath(full ? path : dirname(path));
 }
 
-/** Oil Find's `in:` operator, quoted so spaces survive. */
+/** Caburé's `in:` operator, quoted so spaces survive. */
 export function folderQuery(folder: string) {
   return `in:"${tildePath(folder).replace(/"/g, '\\"')}" `;
 }

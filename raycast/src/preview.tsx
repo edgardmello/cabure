@@ -55,7 +55,7 @@ function markdown(item: SearchItem) {
       const more = entries.length > 40 ? `\n- … ${entries.length - 40} more` : "";
       return `### ${name}\n\n${lines.length ? lines.join("\n") + more : "*Empty folder*"}`;
     } catch {
-      return `### ${name}\n\n*Oil Find can see this folder, but Raycast cannot read it.*`;
+      return `### ${name}\n\n*Caburé can see this folder, but Raycast cannot read it.*`;
     }
   }
   if (item.kind === "image" || imageExtensions.has(extension)) {
