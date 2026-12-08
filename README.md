@@ -85,7 +85,7 @@ Requires Apple silicon, macOS 14 and Swift 5.10 or later (Xcode 15.3 or newer).
 git clone https://github.com/edgardmello/cabure.git
 cd cabure
 swift test
-scripts/build-app.sh   # builds build/Oil Find.app
+scripts/build-app.sh   # builds build/Caburé.app (--release uses the release bundle id)
 ./build.sh install     # builds, quits, replaces the installed app and reopens it
 ./build.sh raycast     # installs the matching Raycast extension
 ./build.sh clean       # removes generated output, preserving Swift caches
@@ -94,9 +94,11 @@ scripts/clean.sh --full     # also removes Swift caches
 scripts/make-icon.sh   # renders Resources/icon-src/cabure-icon.svg into AppIcon.icns (needs librsvg)
 ```
 
-The rename is happening in phases. The app shows itself as Caburé, but the bundle, its identifier and its data folder still use the old names (`Oil Find.app`, `com.oiloil.find`, `~/Library/Application Support/Oil Find`) until the next phase migrates them.
+Local builds use the bundle id `com.edgardmello.local.cabure` and keep their data in `~/Library/Application Support/Cabure Local`; release builds (`scripts/package.sh`) use `com.edgardmello.cabure` and `Cabure`, so both can be installed side by side.
 
-Use a stable code-signing identity to keep macOS permissions across rebuilds. List available identities with `security find-identity -v -p codesigning`. Put the fingerprint of an Apple Development or trusted local code-signing certificate on a single line in the git-ignored `.env.oilfind-sign-identity` file, or set `OILFIND_LOCAL_SIGN_IDENTITY` when running `scripts/build-app.sh`. Installation checks the new app against the installed app's designated requirement before quitting or replacing it, and a mismatch cancels it. Keep the certificate and bundle identifier unchanged to preserve existing permissions. The installer preserves settings and indexes and uses AppKit to quit without requesting Automation permission.
+Coming from Oil Find: on first launch Caburé copies the Oil Find settings and `~/Library/Application Support/Oil Find` into its own locations and leaves the originals untouched. `./build.sh install` quits Oil Find and moves `/Applications/Oil Find.app` to the Trash once Caburé has launched. Because the app has a new identity, grant Full Disk Access and Launch at Login again.
+
+Use a stable code-signing identity to keep macOS permissions across rebuilds. List available identities with `security find-identity -v -p codesigning`. Run `scripts/create-signing-cert.sh` once to create the `Cabure Self-Signed` identity, or put the fingerprint of another trusted code-signing certificate on a single line in the git-ignored `.env.cabure-sign-identity` file, or set `CABURE_LOCAL_SIGN_IDENTITY` when running `scripts/build-app.sh`. Installation checks the new app against the installed app's designated requirement before quitting or replacing it, and a mismatch cancels it. Keep the certificate and bundle identifier unchanged to preserve existing permissions. The installer preserves settings and indexes and uses AppKit to quit without requesting Automation permission.
 
 Optional: grant Full Disk Access to also search mail attachments and other apps' data. Caburé works fine without it.
 
@@ -105,7 +107,7 @@ To uninstall, run `scripts/uninstall.sh`.
 ## Privacy
 
 - File-name search reads names, sizes and modification dates. Content search reads documents and images on your Mac and keeps the results there. AI topic search reads locally saved titles and conversation text from Claude Code, Codex and WorkBuddy, without uploading them.
-- The index stays on your Mac in `~/Library/Application Support/Oil Find/`.
+- The index stays on your Mac in `~/Library/Application Support/Cabure Local/` (`Cabure/` for release builds).
 - The app makes no network requests of its own: there is no update check or license verification.
 
 ## Current limits
@@ -118,11 +120,13 @@ To uninstall, run `scripts/uninstall.sh`.
 
 | Folder | Contents |
 | --- | --- |
-| `Sources/COilFind` | C: batched directory reads, name comparison, search scoring |
-| `Sources/OilFindCore` | Scanning, indexing, queries, live updates, persistence |
-| `Sources/OilFindApp` | The AppKit app and Settings |
-| `Sources/OilFind` | The app's entry point |
-| `Sources/oilfind-cli` | Command-line tool for benchmarks and troubleshooting |
+| `Sources/CCabure` | C: batched directory reads, name comparison, search scoring |
+| `Sources/CabureCore` | Scanning, indexing, queries, live updates, persistence |
+| `Sources/CabureUI` | The AppKit app and Settings |
+| `Sources/CabureApp` | The app's entry point |
+| `Sources/cabure` | The `cabure` command-line tool, for benchmarks and troubleshooting |
+| `Pro/` | Content search inside documents and images |
+| `raycast` | The Raycast extension |
 | `Resources/icon-src` | The icon source |
 
 See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the index design and [AGENTS.md](./AGENTS.md) for development conventions.
