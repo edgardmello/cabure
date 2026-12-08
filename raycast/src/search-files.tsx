@@ -87,7 +87,7 @@ function oilFindURL(query: string, filter: SearchFilter | undefined) {
   parameters.set("q", filter?.query ? `${filter.query} ${query}`.trim() : query);
   if (filter?.section === "kind") parameters.set("filter", filter.id.slice("kind:".length));
   else if (filter) parameters.set("library", filter.id.slice("library:".length));
-  return "oilfind://search?" + parameters.toString().replace(/\+/g, "%20");
+  return "cabure://search?" + parameters.toString().replace(/\+/g, "%20");
 }
 
 function quicklink(query: string, filter: string) {

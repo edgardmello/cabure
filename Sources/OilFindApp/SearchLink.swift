@@ -6,12 +6,12 @@ struct SearchLink {
     let kind: Int
     let folder: String?
     let volume: String?
-    /// A filter from the Oil Find filter library, matched by preset ID or name.
+    /// A filter from the saved filter library, matched by preset ID or name.
     let filterID: String?
 
     init?(_ url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              parts.scheme?.lowercased() == "oilfind", parts.host?.lowercased() == "search",
+              parts.scheme?.lowercased() == "cabure", parts.host?.lowercased() == "search",
               parts.path.isEmpty || parts.path == "/", parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
         let items = parts.queryItems ?? []
         let parameters = ["q", "filter", "folder", "volume", "library"]

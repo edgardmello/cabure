@@ -34,14 +34,14 @@ final class SearchEditingTests: XCTestCase {
     }
 
     func testSearchLinkDecodesQueryAndScopes() throws {
-        let url = try XCTUnwrap(URL(string: "oilfind://search?q=annual%20invoice&filter=Documents&folder=%2FVolumes%2FBackup%2FMy%20Files&volume=Backup"))
+        let url = try XCTUnwrap(URL(string: "cabure://search?q=annual%20invoice&filter=Documents&folder=%2FVolumes%2FBackup%2FMy%20Files&volume=Backup"))
         let link = try XCTUnwrap(SearchLink(url))
         XCTAssertEqual(link.query, "annual invoice")
         XCTAssertEqual(link.kind, Int(Query.kindValue("doc")!))
         XCTAssertEqual(link.folder, "/Volumes/Backup/My Files")
         XCTAssertEqual(link.volume, "Backup")
-        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "oilfind://search?q=one&q=two"))))
-        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "oilfind://search?q=one&folder=relative"))))
+        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "cabure://search?q=one&q=two"))))
+        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "cabure://search?q=one&folder=relative"))))
         XCTAssertNil(link.filterID)
     }
 
@@ -49,9 +49,9 @@ final class SearchEditingTests: XCTestCase {
         let suite = "OilFindSearchLink-" + UUID().uuidString
         let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { preferences.removePersistentDomain(forName: suite) }
-        let link = try XCTUnwrap(SearchLink(try XCTUnwrap(URL(string: "oilfind://search?q=holiday&library=images"))))
+        let link = try XCTUnwrap(SearchLink(try XCTUnwrap(URL(string: "cabure://search?q=holiday&library=images"))))
         XCTAssertEqual(link.filterID, "images")
-        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "oilfind://search?q=a&library=images&library=pdf"))))
+        XCTAssertNil(SearchLink(try XCTUnwrap(URL(string: "cabure://search?q=a&library=images&library=pdf"))))
 
         let controller = SearchViewController(snapshot: true, preferences: preferences)
         controller.applySearchLink(link)

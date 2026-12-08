@@ -3,10 +3,15 @@ import Foundation
 /// Where the app keeps its data and which preferences domain it uses.
 /// Code that needs the data folder, an index path or the preferences domain reads it from here.
 public enum AppIdentity {
-    /// The app's preferences domain, for tools that run outside the app bundle.
-    public static let preferencesDomain = "com.oiloil.find"
-    public static let folderName = "Oil Find"
-    public static let indexExtension = "oilfind"
+    public static let localBundleIdentifier = "com.edgardmello.local.cabure"
+    public static let releaseBundleIdentifier = "com.edgardmello.cabure"
+    public static let indexExtension = "cabure"
+
+    /// Local builds keep preferences and data apart from a release install, so both can run side by side.
+    /// Tools without a bundle of their own, like the command-line tool, use the local build's data.
+    public static var isRelease: Bool { Bundle.main.bundleIdentifier == releaseBundleIdentifier }
+    public static var preferencesDomain: String { isRelease ? releaseBundleIdentifier : localBundleIdentifier }
+    public static var folderName: String { isRelease ? "Cabure" : "Cabure Local" }
 
     public static var supportDirectory: URL { library("Application Support") }
     public static var cachesDirectory: URL { library("Caches") }
