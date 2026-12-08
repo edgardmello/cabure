@@ -11,16 +11,16 @@ printf '%s\n' 'The following will be deleted:' "$APP" "${DATA[@]}" "Settings: $D
 read -r -p 'Continue? [y/N] ' confirmation
 [[ "$confirmation" == y ]] || exit 0
 
-if pgrep -x OilFind >/dev/null; then
+if pgrep -x CabureApp >/dev/null; then
     osascript -e "quit app id \"$DOMAIN\"" &
     QUIT_REQUEST_PID=$!
     for ((attempt = 0; attempt < 50; attempt++)); do
-        if ! pgrep -x OilFind >/dev/null; then break; fi
+        if ! pgrep -x CabureApp >/dev/null; then break; fi
         sleep 0.1
     done
     if kill -0 "$QUIT_REQUEST_PID" 2>/dev/null; then kill "$QUIT_REQUEST_PID" 2>/dev/null || true; fi
     wait "$QUIT_REQUEST_PID" 2>/dev/null || true
-    if pgrep -x OilFind >/dev/null; then
+    if pgrep -x CabureApp >/dev/null; then
         printf '%s\n' 'Caburé did not quit within 5 seconds.' >&2
         exit 1
     fi

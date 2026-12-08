@@ -19,10 +19,10 @@ BINARY_DIR="$(swift build -c "$CONFIGURATION" --show-bin-path)"
 # Always assemble a fresh generated bundle, even for incremental builds.
 rm -rf "$APP_PATH"
 mkdir -p "$APP_PATH/Contents/MacOS" "$APP_PATH/Contents/Resources"
-cp "$BINARY_DIR/OilFind" "$APP_PATH/Contents/MacOS/OilFind"
+cp "$BINARY_DIR/CabureApp" "$APP_PATH/Contents/MacOS/CabureApp"
 if [[ "$CONFIGURATION" == release ]]; then
     # Release bundles omit debug symbols containing local source paths.
-    strip -S "$APP_PATH/Contents/MacOS/OilFind"
+    strip -S "$APP_PATH/Contents/MacOS/CabureApp"
 fi
 cp "Resources/Info.plist" "$APP_PATH/Contents/Info.plist"
 if [[ -n "$RELEASE_ID" ]]; then

@@ -3,17 +3,17 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULE = "OilFind" + "Pro"
+MODULE = "Cabure" + "Pro"
 
 
 class OpenCoreTests(unittest.TestCase):
     def test_personal_build_includes_content_search(self):
         self.assertTrue((ROOT / "Pro" / "Sources" / MODULE / "ContentSearchManager.swift").is_file())
         manifest = (ROOT / "Package.swift").read_text()
-        self.assertIn(f'dependencies: ["OilFindApp", "{MODULE}"]', manifest)
+        self.assertIn(f'dependencies: ["CabureUI", "{MODULE}"]', manifest)
 
     def test_public_module_boundary(self):
-        allowed = {"Package.swift", "Sources/OilFind/main.swift"}
+        allowed = {"Package.swift", "Sources/CabureApp/main.swift"}
         # Include new source files before they have been staged. Never inspect secrets or build products.
         paths = [ROOT / "Package.swift"]
         for directory in ("Sources", "Tests", "scripts", ".github", "Resources"):

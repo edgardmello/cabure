@@ -1,0 +1,26 @@
+import AppKit
+import CabureCore
+
+public enum Application {
+    public static func run(appExtension: ApplicationExtension? = nil, arguments: [String] = Array(CommandLine.arguments.dropFirst())) {
+    LegacyDataMigration.runIfNeeded()
+    if arguments == ["--raycast-search"] { RaycastSearch.run(); return }
+    if let status = appExtension?.handleLaunch(arguments: arguments) { exit(status) }
+    let externalDrives = ExternalDriveCatalog()
+#if DEBUG
+    var arguments = arguments
+    do { try externalDrives.prepareArguments(&arguments); try appExtension?.prepareArguments(&arguments) }
+    catch { fputs("Caburé arguments: \(error)\n", stderr); exit(1) }
+    if arguments.contains("--snapshot") {
+        appExtension?.attachExternalDrives(externalDrives)
+        do { try Snapshot.run(arguments, appExtension: appExtension, externalDrives: externalDrives); exit(0) }
+        catch { fputs("Caburé snapshot: \(error)\n", stderr); exit(1) }
+    }
+#endif
+    let app = NSApplication.shared
+    SettingsPreferences.register()
+    let delegate = AppDelegate(appExtension: appExtension, externalDrives: externalDrives)
+    app.delegate = delegate
+    app.run()
+    }
+}

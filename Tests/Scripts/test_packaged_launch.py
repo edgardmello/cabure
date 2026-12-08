@@ -11,7 +11,7 @@ import time
 
 
 def check_launch(package):
-    if subprocess.run(["/usr/bin/pgrep", "-x", "OilFind"], capture_output=True).returncode == 0:
+    if subprocess.run(["/usr/bin/pgrep", "-x", "CabureApp"], capture_output=True).returncode == 0:
         raise RuntimeError("Quit the running Caburé before checking the packaged launch.")
     with tempfile.TemporaryDirectory(prefix="cabure-launch-") as temporary:
         root = Path(temporary).resolve()
@@ -37,7 +37,7 @@ def check_launch(package):
                            f'(deny file-write* (subpath {real_home}))\n'
                            '(deny mach-lookup (global-name "com.apple.securityd"))\n'
                            '(deny network*)\n')
-        command = ["/usr/bin/sandbox-exec", "-f", str(profile), str(app / "Contents/MacOS/OilFind"),
+        command = ["/usr/bin/sandbox-exec", "-f", str(profile), str(app / "Contents/MacOS/CabureApp"),
                    "-aiTopicsEnabled", "YES", "-aiTopicsProvider.codex.enabled", "YES",
                    "-aiTopicsProvider.claude.enabled", "NO", "-aiTopicsProvider.workbuddy.enabled", "NO",
                    "-didFinishOnboarding", "YES",

@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-// Must match OilFindRaycastProtocol in the app's Info.plist.
+// Must match CabureRaycastProtocol in the app's Info.plist.
 const protocolVersion = "2";
 
 export interface SearchItem {
@@ -31,7 +31,7 @@ export interface BridgeResponse {
   error?: string;
 }
 
-export interface OilFindApplication {
+export interface CabureUIlication {
   application: string;
   executable: string;
 }
@@ -39,11 +39,11 @@ export interface OilFindApplication {
 /** The bundle of an Oil Find that is already running, so a build outside Applications works too. */
 function runningApplication() {
   const processes = spawnSync("/bin/ps", ["-Axo", "comm="], { encoding: "utf8" }).stdout ?? "";
-  const executable = processes.split("\n").find((line) => line.endsWith(".app/Contents/MacOS/OilFind"));
-  return executable?.slice(0, -"/Contents/MacOS/OilFind".length);
+  const executable = processes.split("\n").find((line) => line.endsWith(".app/Contents/MacOS/CabureApp"));
+  return executable?.slice(0, -"/Contents/MacOS/CabureApp".length);
 }
 
-export function findApplication(applicationPath: string | undefined): OilFindApplication {
+export function findApplication(applicationPath: string | undefined): CabureUIlication {
   const configured = applicationPath?.trim();
   const installed = ["/Applications", join(homedir(), "Applications")].flatMap((folder) =>
     ["Oil Find.app", "Oil Find Preview.app"].map((name) => join(folder, name)),
@@ -54,7 +54,7 @@ export function findApplication(applicationPath: string | undefined): OilFindApp
     : [...(running ? [running] : []), ...installed];
   let outdated = false;
   for (const candidate of candidates) {
-    const executable = join(candidate, "Contents", "MacOS", "OilFind");
+    const executable = join(candidate, "Contents", "MacOS", "CabureApp");
     try {
       accessSync(executable, constants.X_OK);
     } catch {
@@ -62,7 +62,7 @@ export function findApplication(applicationPath: string | undefined): OilFindApp
     }
     const version = spawnSync(
       "/usr/libexec/PlistBuddy",
-      ["-c", "Print :OilFindRaycastProtocol", join(candidate, "Contents", "Info.plist")],
+      ["-c", "Print :CabureRaycastProtocol", join(candidate, "Contents", "Info.plist")],
       { encoding: "utf8" },
     );
     if (version.status === 0 && version.stdout.trim() === protocolVersion) {
