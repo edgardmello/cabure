@@ -1,12 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DESTINATION="/Applications/Oil Find.app"
-export OILFIND_REQUIRE_STABLE_SIGNING=1
+DESTINATION="/Applications/Caburé.app"
+# The app this one was renamed from. It is moved to the Trash once the new app has launched.
+LEGACY="/Applications/Oil Find.app"
+export CABURE_REQUIRE_STABLE_SIGNING=1
 "$PROJECT_DIR/scripts/build-app.sh"
 
 # Stage on the destination volume. Never overlay an existing bundle.
-WORK="$(mktemp -d /Applications/.oilfind-install.XXXXXX)"
+WORK="$(mktemp -d /Applications/.cabure-install.XXXXXX)"
 REPLACED=0
 cleanup() {
     local status=$?
@@ -24,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-ditto "$PROJECT_DIR/build/Oil Find.app" "$WORK/new.app"
+ditto "$PROJECT_DIR/build/Caburé.app" "$WORK/new.app"
 codesign --verify --strict "$WORK/new.app"
 if [[ -d "$DESTINATION" ]]; then
     REQUIREMENT="$(codesign -d -r- "$DESTINATION" 2>&1 | sed -n 's/^designated => //p')"
@@ -41,3 +43,9 @@ codesign --verify --strict "$DESTINATION"
 open "$DESTINATION"
 swift "$PROJECT_DIR/scripts/quit-app.swift" --verify-launch
 printf 'Installed and opened: %s\n' "$DESTINATION"
+if [[ -d "$LEGACY" ]]; then
+    mkdir -p "$HOME/.Trash"
+    TRASHED="$HOME/.Trash/Oil Find $(date +%Y%m%d-%H%M%S).app"
+    mv "$LEGACY" "$TRASHED"
+    printf 'Moved the old app to the Trash: %s\n' "$TRASHED"
+fi

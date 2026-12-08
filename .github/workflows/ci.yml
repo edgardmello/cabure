@@ -30,4 +30,4 @@ jobs:
       - name: Check packaged launch without developer resources
         run: |
           scripts/build-app.sh
-          python3 Tests/Scripts/test_packaged_launch.py "build/Oil Find.app"
+          python3 Tests/Scripts/test_packaged_launch.py "build/Caburé.app"

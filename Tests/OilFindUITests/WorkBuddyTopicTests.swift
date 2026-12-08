@@ -202,7 +202,7 @@ final class WorkBuddyTopicTests: XCTestCase {
     }
 
     func testLocalWorkBuddyReadOnlySmoke() throws {
-        guard ProcessInfo.processInfo.environment["OILFIND_WORKBUDDY_SMOKE"] == "1" else { throw XCTSkip("Opt-in local WorkBuddy data") }
+        guard ProcessInfo.processInfo.environment["CABURE_WORKBUDDY_SMOKE"] == "1" else { throw XCTSkip("Opt-in local WorkBuddy data") }
         let root = try directory(), index = try AITopicIndex(url:root.appendingPathComponent("index.sqlite"))
         let importer = AITopicIndexer(index:index)
         let start = Date(); try importer.refresh(providers:[.workbuddy]); let initial = Date().timeIntervalSince(start)

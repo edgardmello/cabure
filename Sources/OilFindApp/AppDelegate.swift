@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !state.isShowing && defaults.bool(forKey: "showSearchAtLaunch") { panel.show(source: .reopen) }
         showPendingSearchLink()
         // Lets the packaged launch smoke test confirm that launching finished.
-        if let path = ProcessInfo.processInfo.environment["OILFIND_LAUNCH_ACK"] { FileManager.default.createFile(atPath: path, contents: nil) }
+        if let path = ProcessInfo.processInfo.environment["CABURE_LAUNCH_ACK"] { FileManager.default.createFile(atPath: path, contents: nil) }
     }
     private func finishWelcome(source: PanelSource = .welcome) {
         guard welcomeState?.isShowing == true else { return }

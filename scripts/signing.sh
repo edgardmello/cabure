@@ -1,13 +1,13 @@
 #!/bin/bash
 # Shared identity selection for local builds and production preflight.
 resolve_signing_identity() {
-    SIGN_IDENTITY="${OILFIND_LOCAL_SIGN_IDENTITY:-${OILFIND_SIGN_IDENTITY:-}}"
-    if [[ -z "$SIGN_IDENTITY" && -f "$PROJECT_DIR/.env.oilfind-sign-identity" ]]; then
-        SIGN_IDENTITY="$(cat "$PROJECT_DIR/.env.oilfind-sign-identity")"
+    SIGN_IDENTITY="${CABURE_LOCAL_SIGN_IDENTITY:-${CABURE_SIGN_IDENTITY:-}}"
+    if [[ -z "$SIGN_IDENTITY" && -f "$PROJECT_DIR/.env.cabure-sign-identity" ]]; then
+        SIGN_IDENTITY="$(cat "$PROJECT_DIR/.env.cabure-sign-identity")"
     fi
     if [[ -z "$SIGN_IDENTITY" ]]; then
         # Reuse the installed certificate before considering another identity.
-        local installed="/Applications/Oil Find.app" work
+        local installed="/Applications/Caburé.app" work
         if [[ -d "$installed" ]]; then
             work="$(mktemp -d)"
             if codesign -d --extract-certificates="$work/cert" "$installed" 2>/dev/null && [[ -f "$work/cert0" ]]; then
@@ -15,8 +15,8 @@ resolve_signing_identity() {
             fi
             rm -rf "$work"
         fi
-        if [[ -z "$SIGN_IDENTITY" ]] && security find-identity -v -p codesigning | grep -q '"Oil Find Self-Signed"'; then
-            SIGN_IDENTITY="Oil Find Self-Signed"
+        if [[ -z "$SIGN_IDENTITY" ]] && security find-identity -v -p codesigning | grep -q '"Cabure Self-Signed"'; then
+            SIGN_IDENTITY="Cabure Self-Signed"
         fi
     fi
     if [[ -n "$SIGN_IDENTITY" ]]; then
@@ -24,7 +24,7 @@ resolve_signing_identity() {
             printf 'Signing identity unavailable: %s. Restore it instead of changing certificates.\n' "$SIGN_IDENTITY" >&2
             return 1
         fi
-    elif [[ "${OILFIND_REQUIRE_STABLE_SIGNING:-0}" == 1 ]]; then
+    elif [[ "${CABURE_REQUIRE_STABLE_SIGNING:-0}" == 1 ]]; then
         printf '%s\n' 'Production installation requires a stable signing identity. Run scripts/create-signing-cert.sh once.' >&2
         return 1
     fi
