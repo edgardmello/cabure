@@ -4,13 +4,9 @@ build/
 .DS_Store
 *.oilfind
 node_modules/
-.vercel/
 .env*
-site/public/downloads/*.zip
-.next/
 .claude/
 *.tsbuildinfo
-site/next-env.d.ts
 *.log
 __pycache__/
 *.pyc
