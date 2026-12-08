@@ -51,7 +51,6 @@ oil-find/
   Tests/OilFindCoreTests/
   Tests/OilFindUITests/
   Tests/Scripts/
-  site/                       Next.js 官网与更新静态资源
   Resources/Info.plist
   Resources/AppIcon.icns
   scripts/build-app.sh
@@ -267,7 +266,7 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 类型为 folder、app、doc、image、video、audio、code、archive；CLI 的 `--kind` 还接受 0…8，非法值报错并非零退出。其余语法：双引号、`*` / `?`、`ext:`、`file:`、`folder:`、`size:`、`dm:`、`path:`、`case:`、`regex:`，见 README。
 
-解析返回可执行 Query 与结构化诊断。无效 regex、kind、size、dm 原子不阻断其他条件；仅无效条件时保留不可匹配的名称条件，不显示最近文件。编辑器通过 UTF-16 光标范围和组字状态延迟诊断，光标仍在词内（含词末）或组字时不报告。诊断、结果与当前查询一起提交；无结果时显示诊断空状态，有结果时底栏显示第一条诊断。⌘/ 打开/关闭语法速查，Esc 先关闭速查；内容与官网语法表逐字一致。
+解析返回可执行 Query 与结构化诊断。无效 regex、kind、size、dm 原子不阻断其他条件；仅无效条件时保留不可匹配的名称条件，不显示最近文件。编辑器通过 UTF-16 光标范围和组字状态延迟诊断，光标仍在词内（含词末）或组字时不报告。诊断、结果与当前查询一起提交；无结果时显示诊断空状态，有结果时底栏显示第一条诊断。⌘/ 打开/关闭语法速查，Esc 先关闭速查。
 
 ## 未覆盖统计
 
@@ -277,7 +276,7 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 ## 更新
 
-发布说明唯一来源为 `site/content/releases.ts`，版本倒序排列，官网 `/changelog` 与 `/en/changelog` 直接读取。`scripts/package.sh` 必须使用已有的「Oil Find Self-Signed」证书签名，从 zip 的实际大小、SHA-256 与当前发布说明生成 `site/public/updates/latest.json`；缺少说明或证书时失败。清单为静态 HTTPS 资源，`Cache-Control: no-cache`，zip 沿用下载目录缓存。应用不使用 Apple Developer ID、Sparkle 或第三方更新包。
+`scripts/package.sh` 使用稳定签名身份构建应用、生成版本 zip 并验证打包后启动，不生成更新清单，也不执行部署。原官网与更新清单已随 `site/` 一并移除；本 fork 的应用内更新检查保持关闭，下面描述的更新机制仍在代码中，但没有可用的清单地址。
 
 `OilFindCore/Update` 提供语义版本、清单、偏好、网络、安装与重启类型。版本遵守 SemVer，预发布版本低于正式版，忽略版本元数据；仅语义版本相同时比较 build。最低系统要求高于当前系统时不提示。`automaticUpdates` 默认为 true；启动 30 秒后检查一次，随后每 24 小时检查。`skippedUpdateVersion` 仅阻止该版本的自动提示，不影响手动检查。网络失败自动检查静默，手动检查报告原因。
 
@@ -292,14 +291,12 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 `UpdateManager` 在主线程拥有检查、可更新、下载、安装、最新和失败状态；网络与安装不阻塞界面，重复操作在处理中禁用。下载与安装期间禁止提前退出，启动等待进程后才允许正常退出；下载文件在退出前显式清理，不依赖异步任务的 defer。菜单显示可用版本与下载进度，更新窗口复用同一状态，设置通用区域提供自动检查开关、提示、手动检查和当前版本。双语界面文案集中在 `Sources/OilFindApp/L10n.swift`。
 
 
-## 应用与官网
+## 应用
 
 Oil Find 的公开核心与应用库使用 MIT 许可证，免费搜索始终可用。公开应用库不包含私有产品状态、设备身份或授权网络请求，可选功能通过 ApplicationExtension 接入。旧版授权清理启动时静默尽力执行一次，失败不影响免费功能。
 
 `AppLanguage` 管理系统默认、简体中文和英文三种语言选择；语言偏好保存在 UserDefaults，`Sources/OilFindApp/L10n.swift` 是免费应用界面文案的唯一来源。语言变化通知搜索面板、菜单、欢迎页、设置及更新窗口即时重新显示文案。
 
-`site/` 是 Next.js App Router、React 和 TypeScript 官网，使用 pnpm 开发，运行时依赖为 `next`、`react`、`react-dom`、`stripe`；Stripe SDK 用于官网授权接口。npm 与 pnpm 锁文件保持一致。中文首页为 `/`，英文首页为 `/en`，更新日志位于 `/changelog` 与 `/en/changelog`。官网的授权相关页面与接口由官网任务维护，公开应用库不依赖其内部实现。
-
-版本与 build 来自 `Resources/Info.plist`。`scripts/build-app.sh --debug` 打包的调试版提供 `--snapshot` 界面快照；正式版没有该入口。正式版在签名前移除包含本机源码路径的调试符号；调试版保留调试信息。`scripts/package.sh` 生成版本安装包、通用下载包与更新清单，不执行部署。
+版本与 build 来自 `Resources/Info.plist`。`scripts/build-app.sh --debug` 打包的调试版提供 `--snapshot` 界面快照；正式版没有该入口。正式版在签名前移除包含本机源码路径的调试符号；调试版保留调试信息。`scripts/package.sh` 生成版本安装包并验证打包后启动，不执行部署。
 
 应用资源包放在 `Contents/Resources`。AI 图标显式查找安装后的资源目录及 SwiftPM 运行目录，资源缺失时使用应用图标或系统图标；不调用可能回退到开发机绝对路径并触发 fatalError 的 `Bundle.module`。打包在生成更新清单前运行 `Tests/Scripts/test_packaged_launch.py`：从最终 zip 解压，禁止访问所有 `.build` 目录、真实用户目录、钥匙串服务及网络，强制开启 AI 来源，并检查新进程提交更新器的启动确认后仍存活。CI 同时检查免费正式应用的隔离启动。

@@ -1,7 +1,6 @@
 import AppKit
 import OilFindCore
 
-// The tuples mirror site/content/dict.ts; site tests verify every example, explanation and group.
 private final class SyntaxRow: NSButton {
     override var isFlipped: Bool { true }
     override func draw(_ dirtyRect: NSRect) {}

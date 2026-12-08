@@ -13,7 +13,6 @@ Ferramenta nativa de busca de arquivos para macOS, gratuita e de código aberto 
 - `Resources/`: metadados do app e ícone.
 - `build.sh`: entrada interativa de build (bump de versão, limpeza, preflight; `install` instala em /Applications para uso em produção).
 - `scripts/`: build, empacotamento, instalação e desinstalação.
-- `site/`: site oficial em Next.js App Router, demonstração de busca, changelog e manifest estático de atualizações.
 
 ## Build e testes
 
@@ -32,16 +31,6 @@ scripts/package.sh
 
 `Pro/` mantém o nome de diretório dos módulos internos. A branch pessoal tem um único build, que sempre inclui a busca de conteúdo e não oferece checagem de atualização dentro do app.
 
-O site usa Node.js 22 e pnpm:
-
-```sh
-cd site
-pnpm install --frozen-lockfile
-pnpm dev
-pnpm test
-pnpm build
-```
-
 ## Convenções
 
 - O app usa o modo de linguagem Swift 5 e um target C; apenas frameworks do sistema, sem pacotes de terceiros.
@@ -50,5 +39,4 @@ pnpm build
 - Comentários de código em inglês. Os textos da interface ficam somente em inglês, no dicionário `L10n.swift`.
 - Existe um único arquivo de índice; arquivos temporários são apagados após o uso. Sem a permissão de Acesso Total ao Disco, diretórios com EPERM são silenciosamente ignorados.
 - A validação da interface usa `--snapshot` na build de debug; a release não inclui essa entrada.
-- O site usa TypeScript, React e Next.js; as dependências de runtime são `next`, `react`, `react-dom`, `@vercel/analytics` e `stripe` (para a API de licenciamento); os lockfiles de npm e pnpm devem permanecer em sincronia.
 - Não versionar arquivos de ambiente, segredos, pacotes baixados, índices ou artefatos de build. O CI usa `CI=true` para pular testes sensíveis a tempo ou que dependam do índice real da máquina; localmente eles rodam normalmente.

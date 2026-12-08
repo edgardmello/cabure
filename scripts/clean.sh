@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:---quick}"
 case "$MODE" in --quick|--full|--dry-run) ;; *) echo 'Usage: scripts/clean.sh [--quick|--full|--dry-run]' >&2; exit 2 ;; esac
-for relative in build raycast/dist raycast/raycast-env.d.ts site/.next site/tsconfig.tsbuildinfo; do
+for relative in build raycast/dist raycast/raycast-env.d.ts; do
     [[ -e "$ROOT/$relative" ]] || continue
     printf 'Generated: %s\n' "$relative"
     [[ "$MODE" == --dry-run ]] || rm -rf "$ROOT/$relative"

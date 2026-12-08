@@ -12,7 +12,7 @@
 #   ./build.sh dev                # debug build + open the debug app
 #   ./build.sh build              # release build only (bundle in build/)
 #   ./build.sh test               # swift test
-#   ./build.sh package            # release + zip + update manifest (site)
+#   ./build.sh package            # release + zip
 #   ./build.sh --patch [command]  # bump version before the command
 #   ./build.sh --minor [command]
 #   ./build.sh --major [command]
@@ -170,7 +170,7 @@ if [ -z "$COMMAND" ]; then
       "dev       build debug e abre o app de debug" \
       "build     só o build release (bundle em build/)" \
       "test      roda a suíte de testes" \
-      "package   release + zip + manifest de atualização p/ o site")
+      "package   release + zip")
     case "$choice" in
       1) COMMAND="install" ;;
       2) COMMAND="dev" ;;
