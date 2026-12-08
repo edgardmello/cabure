@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Oil Find</string>
+	<string>Caburé</string>
 	<key>CFBundleExecutable</key>
 	<string>OilFind</string>
 	<key>CFBundleIconFile</key>
@@ -11,7 +11,7 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.oiloil.find</string>
 	<key>CFBundleName</key>
-	<string>Oil Find</string>
+	<string>Caburé</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -36,11 +36,11 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Oil Find needs to read file names here to build the search index.</string>
+	<string>Caburé needs to read file names here to build the search index.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Oil Find needs to read file names here to build the search index.</string>
+	<string>Caburé needs to read file names here to build the search index.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Oil Find needs to read file names here to build the search index.</string>
+	<string>Caburé needs to read file names here to build the search index.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>OilFindRaycastProtocol</key>
