@@ -189,7 +189,7 @@ final class OilFindProTests: XCTestCase {
     }
 
     func testRealIndexFindsSupracitadoInPDFs() throws {
-        let indexPath = NSHomeDirectory() + "/Library/Application Support/Oil Find/index.oilfind"
+        let indexPath = AppIdentity.indexURL.path
         guard FileManager.default.fileExists(atPath: indexPath),
               let store = IndexStore.load(from: indexPath) else {
             return
@@ -218,7 +218,7 @@ final class OilFindProTests: XCTestCase {
     }
 
     func testRealIndexFindsTaggedFiles() throws {
-        let indexPath = NSHomeDirectory() + "/Library/Application Support/Oil Find/index.oilfind"
+        let indexPath = AppIdentity.indexURL.path
         guard FileManager.default.fileExists(atPath: indexPath),
               let store = IndexStore.load(from: indexPath) else {
             return

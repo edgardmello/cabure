@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var indexStateStartedAt = ProcessInfo.processInfo.systemUptime
     private var limited = false
     private var countItem: NSMenuItem?, limitedItem: NSMenuItem?, loginItem: NSMenuItem?, rescanItem: NSMenuItem?
-    static let dbURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Oil Find/index.oilfind")
+    static let dbURL = AppIdentity.indexURL
     private static let showRequest = Notification.Name("com.oiloil.find.show")
     func applicationDidFinishLaunching(_ notification: Notification) {
         LegacyAuthorizationCleanup.run()

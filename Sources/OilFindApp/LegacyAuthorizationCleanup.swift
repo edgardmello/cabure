@@ -1,4 +1,5 @@
 import Foundation
+import OilFindCore
 import LocalAuthentication
 import Security
 
@@ -7,10 +8,7 @@ enum LegacyAuthorizationCleanup {
     static let keychainService = "com.oiloil.find.trial"
     private static let exactDefaultsKeys = ["trialStartedAt", "trialLastSeenAt", "licenseAPI", "deviceFallbackID"]
 
-    static var licenseFileURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Oil Find/license.json")
-    }
+    static var licenseFileURL: URL { AppIdentity.supportDirectory.appendingPathComponent("license.json") }
 
     static func run(
         licenseFile: URL = licenseFileURL,

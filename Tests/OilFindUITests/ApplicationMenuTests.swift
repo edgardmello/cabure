@@ -30,7 +30,8 @@ final class ApplicationMenuTests: XCTestCase {
         XCTAssertEqual(first.items.map(\.title), second.items.map(\.title))
         XCTAssertEqual(first.items.map(\.isHidden), second.items.map(\.isHidden))
         let settings = first.items.firstIndex { $0.action == #selector(AppDelegate.showSettings) }!
-        XCTAssertTrue(first.items[settings + 1].isSeparatorItem)    }
+        XCTAssertTrue(first.items[settings + 1].isSeparatorItem)
+    }
 
     func testItemPlacementActionAndImmediateVisibilityUpdates() throws {
         _ = NSApplication.shared

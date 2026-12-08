@@ -22,7 +22,7 @@ struct ExternalDrivePersistence {
     var metadataURL: URL { directory.appendingPathComponent("drives.json") }
     func indexURL(_ uuid: String) -> URL {
         precondition(UUID(uuidString: uuid) != nil)
-        return directory.appendingPathComponent(uuid.uppercased() + ".oilfind")
+        return directory.appendingPathComponent(uuid.uppercased() + "." + AppIdentity.indexExtension)
     }
     func load() -> ExternalDrivePreferences {
         guard let data = try? Data(contentsOf: metadataURL),
@@ -108,7 +108,7 @@ final class ExternalDriveCatalog: ObservableObject, ExternalDriveCatalogReading 
     var allowDiskImages = false
     #endif
 
-    init(directory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Oil Find/external-drives", isDirectory: true),
+    init(directory: URL = AppIdentity.supportDirectory.appendingPathComponent("external-drives", isDirectory: true),
          monitor: ExternalDriveMonitoring = ExternalVolumeMonitor(),
          initialPreferences: ExternalDrivePreferences? = nil,
          discover: @escaping () -> [ExternalVolume] = ExternalVolumeMonitor.mounted,

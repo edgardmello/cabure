@@ -4,7 +4,7 @@ import OilFindCore
 import COilFind
 
 let args = Array(CommandLine.arguments.dropFirst())
-let dbDefault = NSHomeDirectory() + "/Library/Caches/Oil Find/cli-index.oilfind"
+let dbDefault = AppIdentity.cachesDirectory.appendingPathComponent("cli-index." + AppIdentity.indexExtension).path
 func option(_ key: String, fallback: String = "") -> String {
     guard let i = args.firstIndex(of: key), i + 1 < args.count else { return fallback }
     return args[i+1]
@@ -155,10 +155,10 @@ case "explain":
         fputs("usage: oilfind-cli explain PATH [--db INDEX] [--limited] [--full]\n", stderr)
         exit(2)
     }
-    let appDB = NSHomeDirectory() + "/Library/Application Support/Oil Find/index.oilfind"
+    let appDB = AppIdentity.indexURL.path
     let indexPath = option("--db", fallback: FileManager.default.fileExists(atPath: appDB) ? appDB : db)
     guard let store = IndexStore.load(from: indexPath) else { fputs("cannot load \(indexPath)\n", stderr); exit(1) }
-    let defaults = UserDefaults(suiteName: "com.oiloil.find") ?? .standard
+    let defaults = UserDefaults(suiteName: AppIdentity.preferencesDomain) ?? .standard
     var config = SettingsPreferences.indexConfig(limited: args.contains("--limited") || defaults.bool(forKey: "skippedFullDiskAccess"), in: defaults)
     config.rootPath = store.rootPath
     fullScope(&config)

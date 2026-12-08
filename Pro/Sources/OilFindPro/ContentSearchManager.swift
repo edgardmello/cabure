@@ -45,8 +45,7 @@ public final class ContentSearchManager: ObservableObject, SupplementarySearchPr
     private static let syncDebounce: TimeInterval = 3
 
     public static var defaultDatabaseURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Oil Find/content-index/content.sqlite")
+        AppIdentity.supportDirectory.appendingPathComponent("content-index/content.sqlite")
     }
 
     public init(defaults: UserDefaults = .standard, databaseURL: URL? = nil) {
