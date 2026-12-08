@@ -82,8 +82,8 @@ You can also drag results into other apps. Select several results with ⇧-click
 Requires Apple silicon, macOS 14 and Swift 5.10 or later (Xcode 15.3 or newer).
 
 ```sh
-git clone https://github.com/edgardmello/oil-find.git
-cd oil-find
+git clone https://github.com/edgardmello/cabure.git
+cd cabure
 swift test
 scripts/build-app.sh   # builds build/Oil Find.app
 ./build.sh install     # builds, quits, replaces the installed app and reopens it
