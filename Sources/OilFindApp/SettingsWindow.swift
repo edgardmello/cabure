@@ -668,7 +668,7 @@ private struct SettingsForm: View {
             } header: {
                 Text(L10n.text("settings.page.shortcuts"))
             } footer: {
-                hint(L10n.text("settings.version", UpdateManager.current.version.text))
+                hint(L10n.text("settings.version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"))
             }
         case .style:
             let interface = stylePreference(SearchInterface.key, fallback: SearchInterface.window.rawValue)

@@ -88,8 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let limited = indexRequest { startIndex(limited: limited) }
         if !state.isShowing && defaults.bool(forKey: "showSearchAtLaunch") { panel.show(source: .reopen) }
         showPendingSearchLink()
-        // Acknowledge launches for older installers and the packaged launch smoke test.
-        SystemUpdateFiles().cleanupAfterLaunch(application: Bundle.main.bundleURL, current: UpdateManager.current)
+        // Lets the packaged launch smoke test confirm that launching finished.
+        if let path = ProcessInfo.processInfo.environment["OILFIND_LAUNCH_ACK"] { FileManager.default.createFile(atPath: path, contents: nil) }
     }
     private func finishWelcome(source: PanelSource = .welcome) {
         guard welcomeState?.isShowing == true else { return }

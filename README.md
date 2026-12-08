@@ -106,7 +106,7 @@ To uninstall, run `scripts/uninstall.sh`.
 
 - File-name search reads names, sizes and modification dates. Content search reads documents and images on your Mac and keeps the results there. AI topic search reads locally saved titles and conversation text from Claude Code, Codex and WorkBuddy, without uploading them.
 - The index stays on your Mac in `~/Library/Application Support/Oil Find/`.
-- In-app update checks are disabled in this build.
+- The app makes no network requests of its own: there is no update check or license verification.
 
 ## Current limits
 

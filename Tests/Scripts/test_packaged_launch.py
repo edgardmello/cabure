@@ -24,12 +24,7 @@ def check_launch(package):
         subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)], check=True)
         with (app / "Contents/Info.plist").open("rb") as source:
             info = plistlib.load(source)
-        workspace = root / ".oilfind-update-launch-check"
-        workspace.mkdir()
-        (workspace / "receipt.json").write_text(json.dumps({
-            "target": str(app), "version": info["CFBundleShortVersionString"],
-            "build": int(info["CFBundleVersion"]), "previousVersion": "0.0.0", "previousBuild": 0,
-        }))
+        acknowledgement = root / "launch-confirmed"
         home = root / "home"
         home.mkdir()
         # Deny every SwiftPM build directory, not just this checkout's current path.
@@ -45,16 +40,17 @@ def check_launch(package):
         command = ["/usr/bin/sandbox-exec", "-f", str(profile), str(app / "Contents/MacOS/OilFind"),
                    "-aiTopicsEnabled", "YES", "-aiTopicsProvider.codex.enabled", "YES",
                    "-aiTopicsProvider.claude.enabled", "NO", "-aiTopicsProvider.workbuddy.enabled", "NO",
-                   "-didFinishOnboarding", "YES", "-automaticUpdates", "NO",
+                   "-didFinishOnboarding", "YES",
                    "-legacyAuthorizationCleanupCompleted", "YES"]
         with (root / "launch.log").open("w+") as log:
-            process = subprocess.Popen(command, env={**os.environ, "CFFIXED_USER_HOME": str(home)},
+            process = subprocess.Popen(command, env={**os.environ, "CFFIXED_USER_HOME": str(home),
+                                            "OILFIND_LAUNCH_ACK": str(acknowledgement)},
                                        stdout=log, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 15
                 confirmed_at = None
                 while process.poll() is None and time.monotonic() < deadline:
-                    if (workspace / "launch-confirmed").exists():
+                    if acknowledgement.exists():
                         if confirmed_at is None:
                             confirmed_at = time.monotonic()
                         elif time.monotonic() - confirmed_at >= 2:

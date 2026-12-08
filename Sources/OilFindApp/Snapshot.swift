@@ -9,7 +9,7 @@ enum SnapshotError: Error, CustomStringConvertible {
 #if DEBUG
 enum Snapshot {
     static func run(_ arguments: [String], appExtension: ApplicationExtension? = nil, externalDrives: ExternalDriveCatalog = ExternalDriveCatalog()) throws {
-        let allowed = Set(["--snapshot", "--state", "--query", "--filter", "--sort", "--select", "--appearance", "--db", "--settings-scroll", "--settings-page", "--coverage", "--update-notes", "--update-scroll", "--topic-index"])
+        let allowed = Set(["--snapshot", "--state", "--query", "--filter", "--sort", "--select", "--appearance", "--db", "--settings-scroll", "--settings-page", "--coverage", "--topic-index"])
         var values: [String: String] = [:], i = 0, granted = false, inlinePreview = false, compactTable = false
         while i < arguments.count {
             if arguments[i] == "--compact-table" { compactTable = true; i += 1; continue }
@@ -20,7 +20,7 @@ enum Snapshot {
         }
         guard let output = values["--snapshot"], !output.isEmpty else { throw SnapshotError.failed("--snapshot requires an output path") }
         let state = values["--state"] ?? "results"
-        guard ["classic", "search-bar-expanded", "search-bar", "results", "stash", "recent", "empty", "indexing", "welcome", "toast", "settings", "menu", "no-access", "diagnostic", "syntax", "update-available", "update-downloading", "update-failed", "update-latest"].contains(state) else { throw SnapshotError.failed("Invalid state: \(state)") }
+        guard ["classic", "search-bar-expanded", "search-bar", "results", "stash", "recent", "empty", "indexing", "welcome", "toast", "settings", "menu", "no-access", "diagnostic", "syntax"].contains(state) else { throw SnapshotError.failed("Invalid state: \(state)") }
         let appearance = values["--appearance"] ?? "light"
         guard ["light", "dark"].contains(appearance) else { throw SnapshotError.failed("Invalid appearance: \(appearance)") }
         let filter = values["--filter"] ?? "all"
@@ -29,7 +29,7 @@ enum Snapshot {
         let sorts: [String: SortKey] = ["relevance": .relevance, "name": .name, "modified": .modified, "size": .size]
         guard let key = sorts[sort], let selection = Int(values["--select"] ?? "0"), selection >= 0 else { throw SnapshotError.failed("Invalid sort or selected row") }
         var store: IndexStore?
-        if filter != "additional" && !state.hasPrefix("update-") && !["search-bar", "indexing", "welcome", "settings", "menu"].contains(state) || (state == "settings" && values["--db"] != nil) {
+        if filter != "additional" && !["search-bar", "indexing", "welcome", "settings", "menu"].contains(state) || (state == "settings" && values["--db"] != nil) {
             let fallback = NSHomeDirectory() + "/Library/Caches/Oil Find/cli-index.oilfind"
             let defaultPath = FileManager.default.fileExists(atPath: AppDelegate.dbURL.path) ? AppDelegate.dbURL.path : fallback
             let db = NSString(string: values["--db"] ?? defaultPath).expandingTildeInPath
@@ -59,38 +59,6 @@ enum Snapshot {
             guard capture.captured else {
                 throw SnapshotError.failed("Menu closed before capture")
             }
-            return
-        }
-        if state.hasPrefix("update-") {
-            var manifest = try UpdateManifest.parse(Data(#"{"version":"1.2.0","build":5,"url":"https://find.oiloil.org/downloads/Oil-Find-1.2.0.zip","size":1,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","minimumSystemVersion":"14.0","published":"2026-10-04","notes":["Built-in updates: Oil Find tells you when a new version is out, then downloads, verifies and restarts into it.","A changelog is now on the website."]}"#.utf8))
-            if let text = values["--update-notes"] {
-                guard let count = Int(text), (1...20).contains(count) else { throw SnapshotError.failed("Invalid update note count") }
-                var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(manifest)) as! [String: Any]
-                object["notes"] = (0..<count).map { manifest.notes[$0 % 2] }
-                manifest = try UpdateManifest.parse(JSONSerialization.data(withJSONObject: object))
-            }
-            let model = UpdateManager(snapshot: true, current: state == "update-latest" ? UpdateManager.current : UpdateVersion("1.1.0", build: 4)!)
-            let states: [String: UpdateState] = ["update-available": .available, "update-downloading": .downloading(0.42), "update-failed": .failed(.signature), "update-latest": .latest]
-            model.prepareSnapshot(states[state]!, manifest: state == "update-latest" ? nil : manifest)
-            let controller = UpdateWindowController(model: model)
-            guard let window = controller.window, let view = window.contentView else { throw SnapshotError.failed("Cannot create update view") }
-            window.appearance = NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)
-            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-            view.layoutSubtreeIfNeeded()
-            if let text = values["--update-scroll"] {
-                guard let fraction = Double(text), (0...1).contains(fraction) else { throw SnapshotError.failed("Invalid update scroll fraction") }
-                func findScroll(_ node: NSView) -> NSScrollView? {
-                    if let scroll = node as? NSScrollView { return scroll }
-                    return node.subviews.lazy.compactMap(findScroll).first
-                }
-                guard let scroll = findScroll(view), let document = scroll.documentView else { throw SnapshotError.failed("Cannot find update scroll view") }
-                let maximum = max(0, document.bounds.height - scroll.contentView.bounds.height)
-                scroll.contentView.scroll(to: NSPoint(x: 0, y: document.isFlipped ? maximum * fraction : maximum * (1 - fraction)))
-                scroll.reflectScrolledClipView(scroll.contentView)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-                print("update notes scroll: maximum=\(maximum) origin=\(scroll.contentView.bounds.origin.y)")
-            }
-            try write(view: view, appearance: window.appearance, output: output)
             return
         }
         if state == "welcome" {

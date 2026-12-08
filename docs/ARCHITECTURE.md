@@ -41,7 +41,6 @@ oil-find/
       IndexConfig.swift    根路径、排除规则、指纹
       Coverage.swift       未覆盖统计与单路径检查
       SearchCache.swift    增量收窄与结果缓存
-      Update/              版本检查、下载、校验与安装
     OilFindApp/               应用库：AppKit、语言管理、SwiftUI 设置与中性扩展点
       ExternalVolumes.swift       本地外置卷发现与 Disk Arbitration 推出监听
       ExternalDriveCatalog.swift  在线索引、逐盘设置、目录持久化与只读通知
@@ -274,22 +273,9 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 统计归属 IndexStore，跟随扫描替换、压实与版本保存；索引格式 3 在原数组后附加有长度上限的统计 JSON，兼容读取格式 2（统计为空），只保留一份索引。设置只展示非零行，范围行展开后按开关显示示例；卷统计按当前挂载点刷新，排除在线且已有索引的来源根路径，不改写 store 中的统计。单路径检查优先交给已提供的来源的中性 `SearchSource.explain(path:)` 回调，限定在该来源根路径内并使用自身索引配置；已知但未连接且没有来源的磁盘显示名称与未连接原因；其余路径由启动卷解释，未接入的外置磁盘和网络卷归为不在索引范围内。磁盘检查在索引锁外执行。
 
-## 更新
+## 打包
 
-`scripts/package.sh` 使用稳定签名身份构建应用、生成版本 zip 并验证打包后启动，不生成更新清单，也不执行部署。原官网与更新清单已随 `site/` 一并移除；本 fork 的应用内更新检查保持关闭，下面描述的更新机制仍在代码中，但没有可用的清单地址。
-
-`OilFindCore/Update` 提供语义版本、清单、偏好、网络、安装与重启类型。版本遵守 SemVer，预发布版本低于正式版，忽略版本元数据；仅语义版本相同时比较 build。最低系统要求高于当前系统时不提示。`automaticUpdates` 默认为 true；启动 30 秒后检查一次，随后每 24 小时检查。`skippedUpdateVersion` 仅阻止该版本的自动提示，不影响手动检查。网络失败自动检查静默，手动检查报告原因。
-
-版本检查只有一个 GET 请求，使用临时 URLSession，禁用缓存、cookie 和凭证，不携带设备标识、语言或本机路径；User-Agent 为 `OilFind/<版本>`。正式应用清单地址固定为 `https://find.oiloil.org/updates/latest.json`，仅接受 HTTPS 下载与清单同一主机的 zip，不跟随重定向。调试版不执行更新检查；快照与临时目录端到端演练入口仅在 DEBUG 编译，正式版没有清单地址覆盖入口。
-
-用户确认安装后，URLSession 下载到临时目录并报告进度；流式校验大小与 SHA-256。在当前应用旁建立同卷、0700 权限的临时工作目录，检查压缩包路径与符号链接后用 `ditto -x -k` 解压。Security 从 `SecCodeCopySelf` 取得当前运行代码，再取得其 designated requirement；新包必须签名有效且满足该要求（同一 bundle id 与证书 leaf 哈希），Info.plist 的 bundle id 必须为 `com.oiloil.find`，版本高于当前并与清单一致。
-
-安装先记录收据，移动当前应用到工作目录的 `previous.app`，再把新应用移到原位置。第二次移动失败立即还原备份；如果还原本身发生文件系统错误，则保留备份，不删除工作目录。当前应用或所在目录不可写时停止，不尝试提权。文件操作与签名校验通过协议注入，所有校验发生在替换之前。
-
-替换后启动分离的等待进程，以位置参数传入路径，等待当前进程退出再用 `open -n -W` 打开原位置的新应用；当前进程正常退出时仍执行索引保存。新进程尽早记录 PID，启动完成后按匹配目标路径、版本和 build 的收据写入独立的 `launch-confirmed` 标记，等待进程收到确认后删除备份与临时目录。清理失败不影响已确认启动的新应用，下次启动再清理。等待进程启动失败时应用还原旧包；`open` 失败、新进程提前退出或 60 秒内没有启动确认时，等待进程停止未完成启动的新进程，还原并重开旧包。旧包按失败标记显示原因并清理临时目录。下载与校验失败清理临时文件，替换失败保留可用应用与必要备份。
-
-`UpdateManager` 在主线程拥有检查、可更新、下载、安装、最新和失败状态；网络与安装不阻塞界面，重复操作在处理中禁用。下载与安装期间禁止提前退出，启动等待进程后才允许正常退出；下载文件在退出前显式清理，不依赖异步任务的 defer。菜单显示可用版本与下载进度，更新窗口复用同一状态，设置通用区域提供自动检查开关、提示、手动检查和当前版本。双语界面文案集中在 `Sources/OilFindApp/L10n.swift`。
-
+`scripts/package.sh` 使用稳定签名身份构建应用、生成版本 zip 并验证打包后启动，不执行部署。应用没有内置更新机制：原项目的更新检查、下载与安装代码已从本 fork 移除。打包启动检查通过环境变量 `OILFIND_LAUNCH_ACK` 指定的文件确认应用完成启动。
 
 ## 应用
 
@@ -299,4 +285,4 @@ Oil Find 的公开核心与应用库使用 MIT 许可证，免费搜索始终可
 
 版本与 build 来自 `Resources/Info.plist`。`scripts/build-app.sh --debug` 打包的调试版提供 `--snapshot` 界面快照；正式版没有该入口。正式版在签名前移除包含本机源码路径的调试符号；调试版保留调试信息。`scripts/package.sh` 生成版本安装包并验证打包后启动，不执行部署。
 
-应用资源包放在 `Contents/Resources`。AI 图标显式查找安装后的资源目录及 SwiftPM 运行目录，资源缺失时使用应用图标或系统图标；不调用可能回退到开发机绝对路径并触发 fatalError 的 `Bundle.module`。打包在生成更新清单前运行 `Tests/Scripts/test_packaged_launch.py`：从最终 zip 解压，禁止访问所有 `.build` 目录、真实用户目录、钥匙串服务及网络，强制开启 AI 来源，并检查新进程提交更新器的启动确认后仍存活。CI 同时检查免费正式应用的隔离启动。
+应用资源包放在 `Contents/Resources`。AI 图标显式查找安装后的资源目录及 SwiftPM 运行目录，资源缺失时使用应用图标或系统图标；不调用可能回退到开发机绝对路径并触发 fatalError 的 `Bundle.module`。打包时运行 `Tests/Scripts/test_packaged_launch.py`：从最终 zip 解压，禁止访问所有 `.build` 目录、真实用户目录、钥匙串服务及网络，强制开启 AI 来源，并检查新进程写入启动确认文件后仍存活。CI 同时检查免费正式应用的隔离启动。
