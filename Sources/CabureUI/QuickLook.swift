@@ -49,6 +49,7 @@ final class QuickLook: NSObject, NSWindowDelegate {
     private func show(_ url: URL) {
         preview?.previewItem = url as NSURL
         panel?.title = url.lastPathComponent
+        panel?.setAccessibilityDocument(url.absoluteString)
     }
 
     private func makePanel(near window: NSWindow?) -> Panel? {

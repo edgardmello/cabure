@@ -60,6 +60,10 @@ final class InlinePreview: FlippedView, NSTableViewDataSource, NSTableViewDelega
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(L10n.text("inlinePreview.show"))
+        setAccessibilityIdentifier("cabure.sidePreview")
         message.alignment = .center
         message.maximumNumberOfLines = 2
         message.cell?.usesSingleLineMode = false
