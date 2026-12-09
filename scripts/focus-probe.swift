@@ -76,6 +76,20 @@ func keysGoTo() -> String {
     return NSRunningApplication(processIdentifier: pid)?.localizedName?.precomposedStringWithCanonicalMapping ?? "pid \(pid)"
 }
 
+/// Role of the element that has Caburé's keyboard focus, read through Accessibility.
+func caburéFocusedRole() -> String {
+    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.edgardmello.local.cabure").first else { return "no app" }
+    let element = AXUIElementCreateApplication(app.processIdentifier)
+    var focused: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, kAXFocusedUIElementAttribute as CFString, &focused) == .success, let focused else { return "none" }
+    var role: CFTypeRef?
+    AXUIElementCopyAttributeValue(focused as! AXUIElement, kAXRoleAttribute as CFString, &role)
+    return role as? String ?? "unknown"
+}
+func panelBounds() -> CGRect? {
+    windows().filter { $0.owner == "Caburé" }.max(by: { $0.bounds.width < $1.bounds.width })?.bounds
+}
+
 var finderBrowserFrames: [CGRect] = []
 var panelFrame = CGRect.zero
 var failures: [String] = []
@@ -83,7 +97,7 @@ var panelUp = false
 func step(_ name: String, expectPreview: Bool? = nil) {
     let keys = keysGoTo()
     let cabure = previews(of: "Caburé").count, finder = previews(of: "Finder").count
-    print("[\(name)] keys→\(keys) caburéPreview=\(cabure) finderPreview=\(finder)")
+    print("[\(name)] keys→\(keys) focus=\(caburéFocusedRole()) caburéPreview=\(cabure) finderPreview=\(finder)")
     if finder > 0 { failures.append("\(name): Finder's Quick Look is open") }
     if panelUp && keys != "Caburé" { failures.append("\(name): keys go to \(keys) while the panel is up") }
     if let expectPreview, expectPreview != (cabure > 0) { failures.append("\(name): Caburé preview \(expectPreview ? "missing" : "still open")") }
@@ -112,7 +126,18 @@ if let preview = previews(of: "Caburé").first { click(CGPoint(x: preview.bounds
 step("click on the preview")
 key(49); wait(1.5); step("Space after the click")
 key(16, .maskCommand); wait(1.5); step("Cmd+Y")
-key(16, .maskCommand); wait(1.5); step("Cmd+Y again")
+key(16, .maskCommand); wait(1.5); step("Cmd+Y again", expectPreview: false)
+// The side preview lives inside the search panel: clicking it must not move the keyboard focus off the results.
+let listRole = caburéFocusedRole()
+key(35, [.maskCommand, .maskShift]); wait(1.5)
+panelFrame = panelBounds() ?? panelFrame
+step("Shift+Cmd+P opens the side preview")
+click(CGPoint(x: panelFrame.maxX - panelFrame.width * 0.2, y: panelFrame.midY)); wait(1)
+step("click on the side preview")
+if caburéFocusedRole() != listRole { failures.append("click on the side preview: focus moved from \(listRole) to \(caburéFocusedRole())") }
+key(35, [.maskCommand, .maskShift]); wait(1.5)
+panelFrame = panelBounds() ?? panelFrame
+step("Shift+Cmd+P closes the side preview")
 key(53); wait(0.3); key(53); wait(1)
 panelUp = false
 step("Esc Esc hides the panel")

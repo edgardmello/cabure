@@ -1,5 +1,6 @@
 import AppKit
-import QuartzCore
+import AVKit
+import Quartz
 
 final class PanelSurface: FlippedView {
     private let effect = NSVisualEffectView()
@@ -274,5 +275,11 @@ final class SearchPanel: NSPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if searchController.handleKey(event) { return true }
         return super.performKeyEquivalent(with: event)
+    }
+    /// A click inside the side preview would otherwise hand it the keyboard, and keys would stop reaching the results.
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        if let view = responder as? NSView,
+           sequence(first: view, next: \.superview).contains(where: { $0 is QLPreviewView || $0 is AVPlayerView }) { return false }
+        return super.makeFirstResponder(responder)
     }
 }

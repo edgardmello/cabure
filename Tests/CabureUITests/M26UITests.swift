@@ -124,59 +124,40 @@ extension M26UITests {
     func testQuickLookToggleNavigationAndEscapeKeepPanel() throws {
         let (root, store, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
         let panel = SearchPanel(snapshot: true)
-        defer {
-            panel.searchController.quickLook.close()
-            // Tear down the process-wide native panel before the next controller test.
-            QLPreviewPanel.shared().close()
-            panel.close()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-            QLPreviewPanel.shared().orderOut(nil)
-        }
+        defer { panel.searchController.quickLook.close(); panel.close() }
         let controller = panel.searchController
         try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
         panel.makeKeyAndOrderFront(nil)
-        controller.quickLook.close()
         let space = key(49, characters: " ")
         XCTAssertTrue(controller.handleKey(key(125)))
         XCTAssertTrue(controller.handleKey(space))
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         XCTAssertTrue(controller.quickLook.isVisible)
+        XCTAssertTrue(panel.isKeyWindow, "the preview never takes the keyboard")
         XCTAssertTrue(panel.firstResponder === controller.results)
+        XCTAssertEqual(controller.quickLook.shownURL?.path, controller.results.selectedItem?.path)
         let previous = controller.results.selectedID
-        XCTAssertTrue(controller.quickLook.previewPanel(nil, handle: key(125)))
+        XCTAssertTrue(controller.handleKey(key(125)))
         XCTAssertNotEqual(controller.results.selectedID, previous)
-        XCTAssertEqual(controller.quickLook.selectedURL?()?.path, controller.results.selectedItem?.path)
-        let selected = controller.results.selectedID
-        XCTAssertTrue(controller.quickLook.previewPanel(nil, handle: space))
-        XCTAssertEqual(controller.results.selectedID, selected)
-        XCTAssertTrue(panel.firstResponder === controller.results)
-        panel.keyDown(with: key(126))
-        XCTAssertEqual(controller.results.selectedID, previous)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        XCTAssertFalse(controller.quickLook.isVisible)
+        XCTAssertEqual(controller.quickLook.shownURL?.path, controller.results.selectedItem?.path, "the preview follows the selection")
         XCTAssertTrue(controller.handleKey(space))
-        XCTAssertTrue(controller.quickLook.previewPanel(nil, handle: key(53)))
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertFalse(controller.quickLook.isVisible)
+        XCTAssertTrue(panel.firstResponder === controller.results)
+        XCTAssertTrue(controller.handleKey(space))
+        XCTAssertTrue(controller.handleKey(key(53)))
         XCTAssertFalse(controller.quickLook.isVisible)
         XCTAssertTrue(panel.isVisible)
-        XCTAssertTrue(controller.handleKey(key(16, characters: "y", flags: .command)))
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        XCTAssertTrue(controller.quickLook.isVisible)
         let commandY = key(16, characters: "y", flags: .command)
-        XCTAssertTrue(controller.quickLook.previewPanel(nil, handle: commandY))
+        XCTAssertTrue(controller.handleKey(commandY))
+        XCTAssertTrue(controller.quickLook.isVisible)
+        XCTAssertTrue(panel.isKeyWindow)
+        XCTAssertTrue(controller.handleKey(commandY))
         XCTAssertFalse(controller.quickLook.isVisible)
         XCTAssertTrue(panel.firstResponder === controller.results)
     }
     func testQuickLookReturnsToResultsAndRestoresCaretOnTyping() throws {
         let (root, store, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
         let panel = SearchPanel(snapshot: true)
-        defer {
-            panel.searchController.quickLook.close()
-            QLPreviewPanel.shared().close()
-            panel.close()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-            QLPreviewPanel.shared().orderOut(nil)
-        }
+        defer { panel.searchController.quickLook.close(); panel.close() }
         let controller = panel.searchController
         try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
         panel.makeKeyAndOrderFront(nil)
@@ -228,7 +209,7 @@ extension M26UITests {
         controller.searchField.editor.selectedRange = NSRange(location: 1, length: 1)
         let commandY = key(16, characters: "y", flags: .command)
         XCTAssertTrue(controller.handleKey(commandY))
-        let preview = try XCTUnwrap(QLPreviewPanel.shared())
+        let preview = try XCTUnwrap(NSApp.windows.first { $0.isVisible && $0.contentView is QLPreviewView })
         let closeButton = try XCTUnwrap(preview.standardWindowButton(.closeButton))
         let selected = controller.results.selectedID
         closeButton.performClick(nil)
@@ -252,6 +233,18 @@ extension M26UITests {
         XCTAssertEqual(hides, 0)
         XCTAssertTrue(controller.handleKey(key(53, time: 2 + NSEvent.doubleClickInterval / 2)))
         XCTAssertEqual(hides, 1)
+    }
+
+    func testPreviewsNeverTakeTheKeyboard() throws {
+        let panel = SearchPanel(snapshot: true)
+        defer { panel.close() }
+        let preview = try XCTUnwrap(QLPreviewView(frame: .zero, style: .normal))
+        let inner = NSView()
+        preview.addSubview(inner)
+        panel.contentView?.addSubview(preview)
+        XCTAssertFalse(panel.makeFirstResponder(preview))
+        XCTAssertFalse(panel.makeFirstResponder(inner))
+        XCTAssertTrue(panel.makeFirstResponder(panel.searchController.results))
     }
 
     func testEscapeRequiresTwoDistinctConsecutiveTapsWithinInterval() throws {

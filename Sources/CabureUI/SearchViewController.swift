@@ -1,5 +1,4 @@
 import AppKit
-import Quartz
 import Darwin
 import CabureCore
 
@@ -21,7 +20,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     let quickLook = QuickLook()
     private let inlinePreview = InlinePreview(frame: .zero)
     private(set) var inlinePreviewVisible = false
-    private var quickLookDismissTime: CFAbsoluteTime = 0
     private var lastEscape: TimeInterval?
     private let topLine = SeparatorView(), bottomLine = SeparatorView()
     private let empty = StateView(.empty), indexing = StateView(.indexing)
@@ -311,18 +309,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             return self.activePreviewURL
         }
         quickLook.onWillOpen = { [weak self] in self?.focusPreviewResults() }
-        quickLook.onReclaimFocus = { [weak self] in self?.reclaimSearchWindow() }
-        quickLook.onWillClose = { [weak self] in
-            guard let self else { return }
-            self.quickLookDismissTime = CFAbsoluteTimeGetCurrent()
-            self.focusPreviewResults()
-        }
-        quickLook.onDidClose = { [weak self] in
-            guard let self else { return }
-            self.quickLookDismissTime = CFAbsoluteTimeGetCurrent()
-            self.reclaimSearchWindow()
-        }
-        quickLook.onKey = { [weak self] event in self?.forwardPreviewKey(event) ?? false }
         inlinePreview.onClose = { [weak self] in self?.toggleInlinePreview() }
         inlinePreview.onFolderFileSelection = { [weak self] in
             guard let self else { return }
@@ -1700,7 +1686,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     }
 
     private func previewSelected() {
-        if quickLook.isVisible { quickLook.close() } else if allowOnlineAction() { quickLook.open() }
+        if quickLook.isVisible { quickLook.close() } else if allowOnlineAction() { quickLook.open(near: view.window) }
     }
     private func focusPreviewResults() {
         guard let window = view.window, window.isVisible, (window as? SearchPanel)?.hiding != true else { return }
@@ -1709,12 +1695,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         }
         if window.firstResponder !== results { window.makeFirstResponder(results) }
         setBrowsing(true)
-    }
-
-    private func reclaimSearchWindow() {
-        guard let window = view.window, window.isVisible, !window.isKeyWindow,
-              (window as? SearchPanel)?.hiding != true else { return }
-        window.makeKey()
     }
 
     func resumeSearchEditing(with event: NSEvent) -> Bool {
@@ -1742,12 +1722,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         defer { focusSelection = nil }
         guard window.firstResponder !== searchField.editor, window.firstResponder !== results else { return }
         searchField.restoreEditing(selection: focusSelection)
-    }
-    /// Keys that reach the preview panel while it is key: take focus back and replay them
-    /// through the same shortcut handler as the search panel.
-    private func forwardPreviewKey(_ event: NSEvent) -> Bool {
-        reclaimSearchWindow()
-        return handleKey(event) || resumeSearchEditing(with: event)
     }
     private func copyPath() {
         if let item = results.selectedAdditional { performAdditional(item, kind: .copy); return }
@@ -2151,21 +2125,10 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     func menuDidClose(_ menu: NSMenu) { menuTracking = false; hideIfInactive() }
     private func hideIfInactive() {
         guard !preferences.bool(forKey: "keepPanelOpenOnDefocus") else { return }
-        if CFAbsoluteTimeGetCurrent() - quickLookDismissTime < 0.4 { return }
-        if view.window?.isKeyWindow == false && !quickLook.isVisible && !menuTracking && !dragging { hidePanel?() }
+        if view.window?.isKeyWindow == false && !menuTracking && !dragging { hidePanel?() }
     }
-    func windowDidResignKey(_ notification: Notification) {
-        // Quick Look visibility settles after the key-window transition.
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            if self.quickLook.isVisible || CFAbsoluteTimeGetCurrent() - self.quickLookDismissTime < 0.4 { return }
-            self.hideIfInactive()
-        }
-    }
+    func windowDidResignKey(_ notification: Notification) { hideIfInactive() }
     func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? {
         (client as? NSTextField) === searchField.input ? searchField.editor : nil
     }
-    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { activePreviewURL != nil }
-    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { quickLook.begin(panel) }
-    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { quickLook.end(panel) }
 }
