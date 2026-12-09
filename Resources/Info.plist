@@ -28,7 +28,9 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>26</string>
+	<string>27</string>
+	<key>CabureRaycastProtocol</key>
+	<integer>2</integer>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -43,7 +45,5 @@
 	<string>Caburé needs to read file names here to build the search index.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>CabureRaycastProtocol</key>
-	<integer>2</integer>
 </dict>
 </plist>
