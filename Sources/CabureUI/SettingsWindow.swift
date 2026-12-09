@@ -396,7 +396,7 @@ private struct SettingsForm: View {
                                     }
                                 }
                             }
-                            ForEach(0..<(mode == .classic ? 3 : 4)) { row in
+                            ForEach(0..<(mode == .classic ? 3 : 4), id: \.self) { row in
                                 HStack(spacing: 8) {
                                     Image(systemName: row == 0 ? "folder.fill" : "doc")
                                         .foregroundStyle(Color.accentColor)

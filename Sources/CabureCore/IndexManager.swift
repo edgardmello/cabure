@@ -27,6 +27,8 @@ public final class IndexManager {
     internal var onScannerCreated: ((Scanner) -> Void)?
     internal var onBufferedEvents: (([FSChange]) -> Void)?
     internal var onUpdaterCreated: ((IndexUpdater) -> Void)?
+    // Live tests inject their own events; the real stream would race with them.
+    internal var dropsWatcherEvents = false
     private var recoveryRescanPending = false
     // Scheduling a scan does not repair the published catalog's replay interval.
     private var unresolvedLossCursor: UInt64?
@@ -202,7 +204,7 @@ public final class IndexManager {
                    (self.volumeUUID != nil || s.rootPath == config.rootPath), self.cursorIsValid(s, config: config, uuid: uuid) {
                     let rootChanged = s.rootPath != config.rootPath
                     if self.volumeUUID != nil { s.rebase(to: config.rootPath) }
-                    self.eventQueue.async {
+                    self.eventQueue.async { [self] in
                         guard self.valid(token) else { return }
                         self.locked { self.currentStore = s; self.hashMs = 0 }
                         self.saveQueue.sync { self.savedStore = s; self.savedVersion = rootChanged ? UInt64.max : s.version }
@@ -245,7 +247,8 @@ public final class IndexManager {
             let epoch = self.watcherEpoch &+ 1
             let monitor = FSWatcher(paths: [config.rootPath], sinceWhen: UInt64(kFSEventStreamEventIdSinceNow),
                 device: self.volumeUUID == nil ? nil : self.device(config: config), queue: self.eventQueue) { [weak self] changes, rescan in
-                self?.receiveEvents(changes, mustRescanAll: rescan, token: token, epoch: epoch)
+                guard let self, !self.dropsWatcherEvents else { return }
+                self.receiveEvents(changes, mustRescanAll: rescan, token: token, epoch: epoch)
             }
             let watching = monitor.start()
             if watching {
@@ -267,7 +270,7 @@ public final class IndexManager {
         }
         guard proceed else { return }
         guard let output = scanner.run(), valid(token) else {
-            eventQueue.async {
+            eventQueue.async { [self] in
                 guard self.valid(token) else { return }
                 self.locked { self.currentScanner = nil; self.rescanning = false; if !isRescan { self.active = false } }
                 if isRescan {
@@ -331,7 +334,8 @@ public final class IndexManager {
         watcherEpoch &+= 1
         let epoch = watcherEpoch
         let w = FSWatcher(paths: [s.rootPath], sinceWhen: volumeUUID != nil && s.fsEventsUUID.isEmpty ? UInt64(kFSEventStreamEventIdSinceNow) : s.lastEventId, device: volumeUUID == nil ? nil : device(config: config), queue: eventQueue) { [weak self] changes, rescan in
-            self?.receiveEvents(changes, mustRescanAll: rescan, token: token, epoch: epoch)
+            guard let self, !self.dropsWatcherEvents else { return }
+            self.receiveEvents(changes, mustRescanAll: rescan, token: token, epoch: epoch)
         }
         watcher = w
         if !w.start() { fputs("Caburé: cannot start FSEvents\n", stderr) }
