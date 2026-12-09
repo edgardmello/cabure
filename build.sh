@@ -1,18 +1,18 @@
 #!/bin/bash
 #
-# build.sh — Interactive build for Oil Find
+# build.sh — Interactive build for Caburé
 #
 # Usage:
 #   ./build.sh                    # interactive menu
 #   ./build.sh install            # PRODUCTION: build release, quit the running
-#                                 # app, overwrite /Applications/Oil Find.app,
+#                                 # app, overwrite /Applications/Caburé.app,
 #                                 # and relaunch it
 #   ./build.sh clean              # remove generated output (keep Swift cache)
 #   ./build.sh raycast            # install the compatible Raycast extension
 #   ./build.sh dev                # debug build + open the debug app
 #   ./build.sh build              # release build only (bundle in build/)
 #   ./build.sh test               # swift test
-#   ./build.sh package            # release + zip + update manifest (site)
+#   ./build.sh package            # release + zip
 #   ./build.sh --patch [command]  # bump version before the command
 #   ./build.sh --minor [command]
 #   ./build.sh --major [command]
@@ -26,9 +26,9 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 PLIST="Resources/Info.plist"
-DEBUG_APP="build/debug/Oil Find.app"
-RELEASE_APP="build/Oil Find.app"
-INSTALL_APP="/Applications/Oil Find.app"
+DEBUG_APP="build/debug/Caburé.app"
+RELEASE_APP="build/Caburé.app"
+INSTALL_APP="/Applications/Caburé.app"
 
 # ----------------------------------------------------------------- colors ---
 if [ -t 1 ]; then
@@ -129,7 +129,7 @@ set_version() {
 check_signing() {
   PROJECT_DIR="$ROOT"
   source "$ROOT/scripts/signing.sh"
-  if [ "$COMMAND" = install ]; then export OILFIND_REQUIRE_STABLE_SIGNING=1; fi
+  if [ "$COMMAND" = install ]; then export CABURE_REQUIRE_STABLE_SIGNING=1; fi
   resolve_signing_identity
   if [ -n "$SIGN_IDENTITY" ]; then
     ok "assinatura estável: $SIGN_IDENTITY"
@@ -170,7 +170,7 @@ if [ -z "$COMMAND" ]; then
       "dev       build debug e abre o app de debug" \
       "build     só o build release (bundle em build/)" \
       "test      roda a suíte de testes" \
-      "package   release + zip + manifest de atualização p/ o site")
+      "package   release + zip")
     case "$choice" in
       1) COMMAND="install" ;;
       2) COMMAND="dev" ;;

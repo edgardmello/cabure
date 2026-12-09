@@ -1,34 +1,30 @@
-> Personal fork: content search is always included and in-app update checks are disabled. The upstream download and Pro descriptions below refer to the original distribution. Build and install this checkout with the local commands below.
-
 <p align="center">
-  <img src="./assets/readme/hero.en.svg" width="100%" alt="Oil Find: Everything, for the Mac. Press ⇧⌘F and results appear as you type.">
+  <img src="./Resources/icon-src/cabure-icon.svg" width="128" alt="Caburé icon: two glowing amber owl eyes under white brows on a night-blue tile.">
 </p>
 
-<p align="center">
-  <a href="https://github.com/oil-oil/oil-find/releases/latest"><b>Download</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://find.oiloil.org/en">Website</a>
-  &nbsp;·&nbsp;
-  <a href="./docs/archive/README.zh-CN.md">简体中文</a>
-</p>
+<h1 align="center">Caburé</h1>
+
+<p align="center">Press ⇧⌘F and find anything on your Mac — files, text inside documents and images, and your local AI conversations.</p>
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/search-en-dark.png">
-  <img src="./assets/readme/search-en-light.png" width="100%" alt="The Oil Find search panel: readme is typed, eight results are ranked by relevance with the matching part in blue, and the footer shows the search took 0.2 milliseconds.">
+  <img src="./assets/readme/search-en-light.png" width="100%" alt="The search panel: readme is typed, eight results are ranked by relevance with the matching part in blue, and the footer shows the search took 0.2 milliseconds.">
 </picture>
 </p>
 
-Oil Find is a file search tool for macOS that works like Everything on Windows: it keeps its own in-memory index of every file name on your disk instead of relying on Spotlight. Press ⇧⌘F, a search field appears in the middle of the screen, and results update with every keystroke. When files are created, renamed or deleted, the index follows along in real time.
+Caburé is a file search tool for macOS that works like Everything on Windows: it keeps its own in-memory index of every file name on your disk instead of relying on Spotlight. Press ⇧⌘F, a search field appears in the middle of the screen, and results update with every keystroke. When files are created, renamed or deleted, the index follows along in real time.
 
-File-name search, connected external drives, and local Claude Code, Codex, and WorkBuddy topic search are free and open source. All searches files and topics together; AI Topics shows conversations only. Searching inside images and documents, and unplugged drives, is part of the paid [Pro](#oil-find-pro) add-on.
+Beyond file names, it searches text inside documents and images (recognized locally with macOS Vision), connected external drives, and locally saved Claude Code, Codex and WorkBuddy conversations. All searches files and topics together; AI Topics shows conversations only.
+
+The name comes from the caburé, a small Brazilian owl (from Tupi *kaburé*) that sees in the dark.
 
 ## Why it's fast
 
 - **File names live in one contiguous block of memory.** Hundreds of thousands of names are stored column by column and scanned front to back, with no per-file objects.
 - **Matching runs in C with NEON.** Character comparisons use Apple silicon's vector instructions in batches.
 - **Each keystroke narrows the last result.** Typing one more character only searches what already matched.
-- **Only changes get updated.** FSEvents reports what changed and the index is updated incrementally. After a restart, Oil Find catches up from where it left off.
+- **Only changes get updated.** FSEvents reports what changed and the index is updated incrementally. After a restart, Caburé catches up from where it left off.
 
 Measured on an Apple M5 with 24 GB of memory, using the command-line tool in this repository. Each query ran 20 times; the table shows the median.
 
@@ -41,7 +37,7 @@ The default scope leaves out dependency folders, app and package internals, Libr
 
 ## Search syntax
 
-In this personal build, ordinary text searches **file names**. To search **inside files**, use `[client]`, `["payment received"]` or `content:"payment received"`. For example, `invoice [client]` requires both a matching filename and matching contents; a filename alone cannot satisfy `[client]`. Text in images is recognized locally with macOS Vision. Enable File Content Search in Settings; the documents switch also controls image OCR. See [content search](./docs/CONTENT_SEARCH.md) for examples and extraction limits.
+Ordinary text searches **file names**. To search **inside files**, use `[client]`, `["payment received"]` or `content:"payment received"`. For example, `invoice [client]` requires both a matching filename and matching contents; a filename alone cannot satisfy `[client]`. Text in images is recognized locally with macOS Vision. Enable File Content Search in Settings; the documents switch also controls image OCR. See [content search](./docs/CONTENT_SEARCH.md) for examples and extraction limits.
 
 | Type | Meaning |
 | --- | --- |
@@ -67,107 +63,127 @@ Media filters use the displayed dimensions after applying rotation metadata. Com
 
 ## Keyboard
 
+These are the defaults. Most can be changed in Settings; text size, Space, the side preview arrows and the tile keys are fixed.
+
+**Search panel**
+
 | Key | Action |
 | --- | --- |
-| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd> | Open search (configurable in Settings) |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd> | Open search (the global shortcut) |
+| <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> | Move between the search field and the results |
+| <kbd>⌘</kbd><kbd>L</kbd> | Back to the search field with the query selected |
+| <kbd>Esc</kbd> | Close the preview or the syntax reference; twice quickly hides the panel |
+| <kbd>⌘</kbd><kbd>W</kbd> | Hide the panel |
+| <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
+| <kbd>⌘</kbd><kbd>K</kbd> | Actions menu |
+| <kbd>⌘</kbd><kbd>,</kbd> | Settings |
+| <kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>-</kbd> / <kbd>⌘</kbd><kbd>0</kbd> | Larger, smaller or default text size |
+
+**Results**
+
+| Key | Action |
+| --- | --- |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Previous or next result (<kbd>⌃</kbd><kbd>P</kbd> / <kbd>⌃</kbd><kbd>N</kbd> too with "Use ⌃N and ⌃P to Navigate Results" on in Settings) |
+| <kbd>⇧</kbd><kbd>↑</kbd> / <kbd>⇧</kbd><kbd>↓</kbd> | Extend the selection |
+| <kbd>⌘</kbd><kbd>↑</kbd> / <kbd>⌘</kbd><kbd>↓</kbd>, <kbd>Home</kbd> / <kbd>End</kbd> | First or last result |
+| <kbd>Page</kbd><kbd>Up</kbd> / <kbd>Page</kbd><kbd>Down</kbd> | Previous or next page |
+| <kbd>⌘</kbd><kbd>A</kbd> | Select all results while browsing them |
 | <kbd>Return</kbd> | Open |
 | <kbd>⌘</kbd><kbd>Return</kbd> | Show in Finder |
-| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Quick Look (Space after selecting a result) |
 | <kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | Copy path, copy name |
+| <kbd>⌘</kbd><kbd>D</kbd> | Duplicate |
+| <kbd>⌃</kbd><kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd> | Copy or move files to… |
+| <kbd>⌃</kbd><kbd>⌘</kbd><kbd>T</kbd> | Open in Terminal |
 | <kbd>⌘</kbd><kbd>⌫</kbd> | Move to Trash |
-| <kbd>Tab</kbd> / <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd> | Switch kind |
-| <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
+
+**Preview**
+
+| Key | Action |
+| --- | --- |
+| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Preview (Space once you are browsing the results, with "Preview with Space" on in Settings) |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd> | Side preview |
+| <kbd>→</kbd> / <kbd>←</kbd> | Enter or leave a folder's files in the side preview |
+
+**Filters and scripts**
+
+| Key | Action |
+| --- | --- |
+| <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd>, <kbd>⌘</kbd><kbd>[</kbd> / <kbd>⌘</kbd><kbd>]</kbd> | Switch kind |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>1</kbd>…<kbd>9</kbd> | Apply a saved quick filter |
+| <kbd>⌥</kbd> + letter / <kbd>⇧</kbd><kbd>⌥</kbd> + letter | Pick a "Search only" / "Search inside" tile in the window layout |
+| <kbd>⌃</kbd><kbd>⇧</kbd><kbd>1</kbd>…<kbd>9</kbd> | Run a file script |
+
+**File Stash**
+
+| Key | Action |
+| --- | --- |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>S</kbd> | Add the selection to the stash |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> | Show or hide the stash |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>⌫</kbd> | Remove the selected items from the stash |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>⌫</kbd> | Clear the stash |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd> | Paste the files in the previous app |
 
 You can also drag results into other apps. Select several results with ⇧-click, ⌘-click, ⇧↑ / ⇧↓, or ⌘A while browsing results, then drag them into a Finder folder to move them all at once (hold ⌥ to copy instead). Open, Show in Finder, Copy Path and Move to Trash act on the whole selection.
 
-## Oil Find Pro
+While a preview is open the keyboard stays on the results, even after you click the preview: the arrows change the file being previewed, and Space, ⌘Y or Esc close it. Tab, ⌘L or typing a letter go back to the search field and close the floating preview; the side preview stays open.
 
-The free version is open source and free forever. Pro is a closed-source paid add-on on top of it: pay once, with a 7-day free trial.
 
-| | Free | Pro |
-| --- | :---: | :---: |
-| Search by file name: pinyin, wildcards, regex, filters by kind, size and date | ✓ | ✓ |
-| Local AI topics: Claude Code, desktop Code sessions, Codex, and WorkBuddy | ✓ | ✓ |
-| Live updates, Quick Look, drag and drop, full keyboard control | ✓ | ✓ |
-| Excluded folders and file types, in-app updates | ✓ | ✓ |
-| External drives: indexed when plugged in, kept up to date | ✓ | ✓ |
-| External drives stay searchable when unplugged | | ✓ |
-| Image content: text and objects in screenshots and photos | | ✓ |
-| Document content: PDF, Word, PowerPoint, Excel, Pages, Markdown and more | | ✓ |
-| Source code | Open source, MIT | Closed source |
-| Price | Free | $9.99 once (¥49 in mainland China) |
+## Build and install
 
-Pro and the free version are the same download:
-
-- After downloading from Releases or the website, every free feature works right away and never expires, with no activation.
-- To use Pro, open the Oil Find Pro section in Settings and click Start 7-Day Free Trial, or enter a license key. When a trial ends, only Pro features turn off.
-- This personal checkout always includes content search from the internal `Pro/` modules.
-- Images and documents are processed on your Mac and never uploaded.
-
-Buy it or read more at [find.oiloil.org/en/pro](https://find.oiloil.org/en/pro).
-
-## Install
-
-1. Download `Oil-Find.zip` from [Releases](https://github.com/oil-oil/oil-find/releases/latest), unzip it and drag Oil Find into Applications.
-2. The first time you open it, macOS blocks it because it isn't notarized by Apple. Go to System Settings → Privacy & Security and click Open Anyway near the bottom.
-3. Press ⇧⌘F and start typing.
-4. Optional: grant Full Disk Access to also search mail attachments and other apps' data. Oil Find works fine without it.
-
-This personal build includes content search and does not check for updates inside the app. Use `./build.sh install` to update it locally.
-
-The download includes Pro, but you can keep using Oil Find for free without activating it. See [Oil Find Pro](#oil-find-pro) above for the difference.
-
-To uninstall, quit Oil Find and delete Oil Find from Applications and `~/Library/Application Support/Oil Find`.
-
-## Build from source
-
-Requires macOS 14 and Swift 5.10 or later (Xcode 15.3 or newer).
+Requires Apple silicon, macOS 14 and Swift 5.10 or later (Xcode 15.3 or newer).
 
 ```sh
-git clone https://github.com/edgardmello/oil-find.git
-cd oil-find
+git clone https://github.com/edgardmello/cabure.git
+cd cabure
 swift test
-scripts/build-app.sh   # builds build/Oil Find.app
-./build.sh install     # builds, quits, replaces the production app and reopens it
+scripts/build-app.sh   # builds build/Caburé.app (--release uses the release bundle id)
+./build.sh install     # builds, quits, replaces the installed app and reopens it
 ./build.sh raycast     # installs the matching Raycast extension
 ./build.sh clean       # removes generated output, preserving Swift caches
 scripts/clean.sh --dry-run  # previews cleanup
 scripts/clean.sh --full     # also removes Swift caches
+scripts/make-icon.sh   # renders Resources/icon-src/cabure-icon.svg into AppIcon.icns (needs librsvg)
 ```
 
-This personal checkout always includes content search from the internal `Pro/` modules. For personal builds, use a stable code-signing identity to keep macOS permissions across rebuilds. List available identities with `security find-identity -v -p codesigning`. Put the fingerprint of an Apple Development or trusted local code-signing certificate on a single line in the git-ignored `.env.oilfind-sign-identity` file, or set `OILFIND_LOCAL_SIGN_IDENTITY` when running `scripts/build-app.sh`. Production installation requires a stable identity and checks the new app against the installed app’s designated requirement before quitting or replacing it. A mismatch cancels installation. Keep the certificate and bundle identifier unchanged to preserve existing permissions; macOS controls the final authorization state. The installer preserves settings and indexes and uses AppKit to quit without requesting Automation permission.
+Local builds use the bundle id `com.edgardmello.local.cabure` and keep their data in `~/Library/Application Support/Cabure Local`; release builds (`scripts/package.sh`) use `com.edgardmello.cabure` and `Cabure`, so both can be installed side by side.
+
+Coming from Oil Find: on first launch Caburé copies the Oil Find settings and `~/Library/Application Support/Oil Find` into its own locations and leaves the originals untouched. `./build.sh install` quits Oil Find and moves `/Applications/Oil Find.app` to the Trash once Caburé has launched. Because the app has a new identity, grant Full Disk Access and Launch at Login again.
+
+Use a stable code-signing identity to keep macOS permissions across rebuilds. List available identities with `security find-identity -v -p codesigning`. Run `scripts/create-signing-cert.sh` once to create the `Cabure Self-Signed` identity, or put the fingerprint of another trusted code-signing certificate on a single line in the git-ignored `.env.cabure-sign-identity` file, or set `CABURE_LOCAL_SIGN_IDENTITY` when running `scripts/build-app.sh`. Installation checks the new app against the installed app's designated requirement before quitting or replacing it, and a mismatch cancels it. Keep the certificate and bundle identifier unchanged to preserve existing permissions. The installer preserves settings and indexes and uses AppKit to quit without requesting Automation permission.
+
+Optional: grant Full Disk Access to also search mail attachments and other apps' data. Caburé works fine without it.
+
+To uninstall, run `scripts/uninstall.sh`.
 
 ## Privacy
 
-- File-name search reads names, sizes, and modification dates. Local AI topic search reads locally saved titles and conversation text from Claude Code, Codex, and WorkBuddy, without uploading them. Pro image or document search reads those files on your Mac and keeps the results there too.
-- The index stays on your Mac in `~/Library/Application Support/Oil Find/`.
-- A daily update check fetches one version file and sends no device or usage data. You can turn it off in Settings.
-- With Pro, the license is verified online once a day. Only the license key, a device identifier and the device name are sent.
+- File-name search reads names, sizes and modification dates. Content search reads documents and images on your Mac and keeps the results there. AI topic search reads locally saved titles and conversation text from Claude Code, Codex and WorkBuddy, without uploading them.
+- The index stays on your Mac in `~/Library/Application Support/Cabure Local/` (`Cabure/` for release builds).
+- The app makes no network requests of its own: there is no update check or license verification.
 
 ## Current limits
 
 - Apple silicon and macOS 14 or later only.
 - Network volumes aren't supported.
-- After you unplug an external drive, the free version can't search its files; Pro can.
-- AI topic search covers locally saved Claude Code, Claude desktop Code sessions, Codex, and WorkBuddy conversations. Regular Claude web chats, WorkBuddy cloud content not saved locally, and archived or deleted WorkBuddy sessions, temporary WorkBuddy Quick Asks, and WorkBuddy subagent sessions are excluded. Pro also searches text inside images and documents.
+- AI topic search covers locally saved Claude Code, Claude desktop Code sessions, Codex and WorkBuddy conversations. Regular Claude web chats, WorkBuddy cloud content not saved locally, archived or deleted WorkBuddy sessions, temporary WorkBuddy Quick Asks and WorkBuddy subagent sessions are excluded.
 
 ## Project layout
 
 | Folder | Contents |
 | --- | --- |
-| `Sources/COilFind` | C: batched directory reads, name comparison, search scoring |
-| `Sources/OilFindCore` | Scanning, indexing, queries, live updates, persistence, app updates |
-| `Sources/OilFindApp` | The AppKit app and Settings |
-| `Sources/OilFind` | The app's entry point |
-| `Sources/oilfind-cli` | Command-line tool for benchmarks and troubleshooting |
-| `site` | The website, [find.oiloil.org](https://find.oiloil.org/en) |
+| `Sources/CCabure` | C: batched directory reads, name comparison, search scoring |
+| `Sources/CabureCore` | Scanning, indexing, queries, live updates, persistence |
+| `Sources/CabureUI` | The AppKit app and Settings |
+| `Sources/CabureApp` | The app's entry point |
+| `Sources/cabure` | The `cabure` command-line tool, for benchmarks and troubleshooting |
+| `Pro/` | Content search inside documents and images |
+| `raycast` | The Raycast extension |
+| `Resources/icon-src` | The icon source |
 
 See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the index design and [AGENTS.md](./AGENTS.md) for development conventions.
 
-## Contributing
+## Credits and license
 
-Issues and pull requests are welcome. The project does one thing, file search, so improvements to matching, ranking, indexing, performance and the interface are all in scope. Pro features (image and document content, searching unplugged drives) are maintained in a private repository, and pull requests that implement them won't be merged.
+Caburé started as a fork of [Oil Find](https://github.com/oil-oil/oil-find) by Lin Zhihuang and is now developed independently. Thanks to the original project for the indexing engine and the app it grew from.
 
-## License
-
-The code in this repository is licensed under [MIT](./LICENSE). The Pro module isn't in this repository and isn't open source; the builds on Releases and the website include it.
+The code is licensed under [MIT](./LICENSE); the original copyright notice is kept there.

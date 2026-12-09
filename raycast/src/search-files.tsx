@@ -71,23 +71,23 @@ const sections: { id: SearchFilter["section"]; title: string }[] = [
 ];
 
 const errorMessages: Record<string, string> = {
-  indexUnavailable: "Open Oil Find and let it finish building its index, then retry.",
-  filterUnavailable: "This filter no longer exists in Oil Find. Choose another one.",
+  indexUnavailable: "Open Caburé and let it finish building its index, then retry.",
+  filterUnavailable: "This filter no longer exists in Caburé. Choose another one.",
 };
 
 function describeError(error: string) {
   if (errorMessages[error]) return errorMessages[error];
-  if (error.startsWith("invalidQuery:")) return "Check the search syntax. Open the search in Oil Find to see the full hint.";
+  if (error.startsWith("invalidQuery:")) return "Check the search syntax. Open the search in Caburé to see the full hint.";
   return error;
 }
 
-/** The link Oil Find understands. Saved quick filters carry their own search text, like in the app. */
+/** The link Caburé understands. Saved quick filters carry their own search text, like in the app. */
 function oilFindURL(query: string, filter: SearchFilter | undefined) {
   const parameters = new URLSearchParams();
   parameters.set("q", filter?.query ? `${filter.query} ${query}`.trim() : query);
   if (filter?.section === "kind") parameters.set("filter", filter.id.slice("kind:".length));
   else if (filter) parameters.set("library", filter.id.slice("library:".length));
-  return "oilfind://search?" + parameters.toString().replace(/\+/g, "%20");
+  return "cabure://search?" + parameters.toString().replace(/\+/g, "%20");
 }
 
 function quicklink(query: string, filter: string) {
@@ -164,8 +164,8 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
   const trimmed = query.trim();
   const oilFind = (
     <Action
-      title="Open Search in Oil Find"
-      icon={{ fileIcon: application.current ?? "/Applications/Oil Find.app" }}
+      title="Open Search in Caburé"
+      icon={{ fileIcon: application.current ?? "/Applications/Caburé.app" }}
       shortcut={{ modifiers: ["cmd", "shift"], key: "o" }}
       onAction={() => open(oilFindURL(query, activeFilter), application.current)}
     />
@@ -177,7 +177,7 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
       shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
       quicklink={{
         link: quicklink(query, filterID),
-        name: `Oil Find: ${[activeFilter?.name, trimmed].filter(Boolean).join(" · ")}`,
+        name: `Caburé: ${[activeFilter?.name, trimmed].filter(Boolean).join(" · ")}`,
       }}
     />
   );
@@ -205,7 +205,7 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
             onAction={() => setShowingDetail((value) => !value)}
           />
         </ActionPanel.Section>
-        <ActionPanel.Section title="Oil Find">
+        <ActionPanel.Section title="Caburé">
           {oilFind}
           <Action
             title={item.isFolder ? "Search in This Folder" : "Search in Enclosing Folder"}
@@ -266,7 +266,7 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
   }
 
   const filterDropdown = (
-    <List.Dropdown tooltip="Oil Find Filter" value={filterID} onChange={setFilterID}>
+    <List.Dropdown tooltip="Caburé Filter" value={filterID} onChange={setFilterID}>
       <List.Dropdown.Item title="All Files" value={allFilter} icon={Icon.HardDrive} />
       {sections.map((section) => {
         const entries = filters.filter((filter) => filter.section === section.id);
@@ -290,7 +290,7 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
       filtering={false}
       isLoading={loading}
       isShowingDetail={showingDetail && visible.length > 0}
-      searchBarPlaceholder="Search with Oil Find… (*.pdf, in:~/Documents, dm:week, size:>10mb)"
+      searchBarPlaceholder="Search with Caburé… (*.pdf, in:~/Documents, dm:week, size:>10mb)"
       searchBarAccessory={filterDropdown}
     >
       {issue ? (
@@ -308,8 +308,8 @@ export default function SearchFiles(props: LaunchProps<{ launchContext?: LaunchC
         />
       ) : (
         <List.EmptyView
-          title={loading ? "Searching Oil Find…" : "No Files Found"}
-          description={loading ? undefined : "Try another query or filter, or open the search in Oil Find."}
+          title={loading ? "Searching Caburé…" : "No Files Found"}
+          description={loading ? undefined : "Try another query or filter, or open the search in Caburé."}
           icon={Icon.MagnifyingGlass}
           actions={
             <ActionPanel>

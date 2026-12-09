@@ -1,4 +1,4 @@
-# Oil Find 架构
+# Caburé 架构
 
 ## 目标
 
@@ -20,13 +20,13 @@
 ## 工程结构
 
 ```
-oil-find/
+cabure/
   Package.swift
   Sources/
-    COilFind/                 C：SIMD 子串扫描、目录批量读取、名称比较
-      include/coilfind.h
-      coilfind.c
-    OilFindCore/              Swift：索引与搜索引擎，不依赖 AppKit
+    CCabure/                  C：SIMD 子串扫描、目录批量读取、名称比较
+      include/ccabure.h
+      ccabure.c
+    CabureCore/               Swift：索引与搜索引擎，不依赖 AppKit
       Classifier.swift     条目分类：kind、包、噪声、隐藏
       IndexStore.swift     SoA 存储、读 API、路径还原
       IndexStore+Build.swift      由扫描结果构建
@@ -41,30 +41,28 @@ oil-find/
       IndexConfig.swift    根路径、排除规则、指纹
       Coverage.swift       未覆盖统计与单路径检查
       SearchCache.swift    增量收窄与结果缓存
-      Update/              版本检查、下载、校验与安装
-    OilFindApp/               应用库：AppKit、语言管理、SwiftUI 设置与中性扩展点
+    CabureUI/                 应用库：AppKit、语言管理、SwiftUI 设置与中性扩展点
       ExternalVolumes.swift       本地外置卷发现与 Disk Arbitration 推出监听
       ExternalDriveCatalog.swift  在线索引、逐盘设置、目录持久化与只读通知
       ExternalDriveSettings.swift 外置磁盘免费设置
-    OilFind/main.swift        可执行应用的组装入口
-    oilfind-cli/              命令行工具，用于验证引擎
-  Tests/OilFindCoreTests/
-  Tests/OilFindUITests/
+    CabureApp/main.swift      可执行应用的组装入口
+    cabure/                   命令行工具，用于验证引擎
+  Tests/CabureCoreTests/
+  Tests/CabureUITests/
   Tests/Scripts/
-  site/                       Next.js 官网与更新静态资源
   Resources/Info.plist
   Resources/AppIcon.icns
   scripts/build-app.sh
   docs/
 ```
 
-`Package.swift`：`swift-tools-version:5.10`，`platforms: [.macOS(.v14)]`。公开 target 为 `COilFind`、`OilFindCore`、`OilFindApp`（library）、`OilFind`（executable）与 `oilfind-cli`，另有核心与应用界面两个测试 target；应用界面测试依赖 `OilFindApp`。应用 bundle id 为 `com.oiloil.find`。
+`Package.swift`：`swift-tools-version:5.10`，`platforms: [.macOS(.v14)]`。公开 target 为 `CCabure`、`CabureCore`、`CabureUI`（library）、`CabureApp`（executable）与 `cabure`，另有核心与应用界面两个测试 target；应用界面测试依赖 `OilFindApp`。应用 bundle id 为 `com.oiloil.find`。
 
 ## 开放核心与应用扩展
 
 `Pro/` 是可选的独立私有仓库，不在本公开仓库内，公开 Git 通过 `/Pro/` 忽略它。manifest 用 `Context.packageDirectory` 检测私有模块目录，并通过 `Context.environment` 读取 `OILFIND_FREE=1`，决定是否加入私有 target 与其测试。没有私有模块或显式设置该变量时构建免费版；免费目标的编译标记防止旧构建缓存中的模块影响条件导入。
 
-依赖方向是私有扩展依赖公开应用库与核心。公开库不得依赖或引用私有模块；只有 `Package.swift` 与 `Sources/OilFind/main.swift` 可以提及私有 target。入口只导入模块并调用 `Application.run`，根据构建条件传入可选扩展。
+依赖方向是私有扩展依赖公开应用库与核心。公开库不得依赖或引用私有模块；只有 `Package.swift` 与 `Sources/CabureApp/main.swift` 可以提及私有 target。入口只导入模块并调用 `Application.run`，根据构建条件传入可选扩展。
 
 `ApplicationExtension` 提供启动、退出、设置分区、URL、语言及额外搜索来源接口；`searchSources()` 返回来源快照，`onSearchSourcesChange` 通知来源增减、上下线与索引变动。DEBUG 下另有参数预处理方法，让扩展解析并移除自己的调试参数。应用库不理解私有功能状态。公开「外置磁盘」分区放在「索引范围」之后；扩展设置分区放在「外置磁盘」之后、「排除的文件夹」之前；语言变化即时传递，URL 交给扩展处理，无扩展时无操作。扩展只在主线程提交来源快照，功能状态判断不进入扫描或搜索热路径。
 
@@ -76,7 +74,7 @@ oil-find/
 
 `AdditionalSearchProvider` 向现有分类栏提供一个额外分类，并返回带稳定身份、展示字段与独立动作的非文件结果。“全部”并行搜索文件和扩展结果，具体文件分类不查询扩展，额外分类只查询扩展。所有结果共用 ResultsView 的行、滚动、选择、刷新与键盘行为，没有独立范围切换或“显示更多”。结果完整返回，表格按需渲染可见行；按现有排序规则合并，非文件结果无法进入文件路径、拖拽、预览或删除动作。新查询按同一代次提交；提供方失效立即撤下其分类与结果。DEBUG 快照通过 `--filter additional` 验证额外分类，私有数据参数由扩展处理并移除。
 
-本地 AI 话题搜索属于免费开源应用，源码在 `Sources/OilFindApp/AITopics/`，测试在 `Tests/OilFindUITests/AITopic*`，资源在应用自己的资源包。`AppDelegate` 管理索引生命周期，搜索和免费设置共用同一管理器，不依赖授权或私有扩展。关闭话题开关撤下分类和命中，退出取消后台任务。来源、增量同步、压缩索引和 CPU 预算见 [AI_TOPICS.md](AI_TOPICS.md)。
+本地 AI 话题搜索属于免费开源应用，源码在 `Sources/CabureUI/AITopics/`，测试在 `Tests/CabureUITests/AITopic*`，资源在应用自己的资源包。`AppDelegate` 管理索引生命周期，搜索和免费设置共用同一管理器，不依赖授权或私有扩展。关闭话题开关撤下分类和命中，退出取消后台任务。来源、增量同步、压缩索引和 CPU 预算见 [AI_TOPICS.md](AI_TOPICS.md)。
 
 ## 索引存储 IndexStore
 
@@ -253,7 +251,7 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 `IndexManager` 的可选 `volumeUUID` 使配置指纹与卷身份绑定，不因挂载路径变化作废；载入时重设 store 根路径。每个来源使用独立的本机索引文件，`startOffline()` 只后台载入目录，不启动扫描或 FSEvents。在线卷使用 `FSEventStreamCreateRelativeToDevice`，将设备相对事件路径还原到当前挂载点，并兼容本机回调返回的绝对挂载路径；保存该设备的事件位置与日志 UUID。日志 UUID 不同、游标超出设备历史或日志不可用时重新扫描；事件丢失和根变化也触发恢复扫描。每次全量扫描或恢复扫描都先启动 SinceNow 实时流，再读取目录；按路径合并扫描期间的事件，缓冲上限为 8 MiB。旧流的排队回调通过代次隔离，扫描完成后沿用新流，避免再次回放同一段丢失历史而连续重扫。新流真正丢失事件或缓冲超限仍触发下一轮恢复；未解决丢失前不推进旧目录的持久化游标，替换目录在发布前完成可用缓冲的对账。扫描器与事件子树更新器都支持取消，文件描述符关闭与系统调用同步，避免句柄重用竞态。卷发现与推出前通知由公开应用库实现，核心只负责取消、停止和保存。
 
-公开 `ExternalDriveCatalog` 免费管理当前连接的本地、可见、非启动卷，保留 M21 的 UUID 识别、过滤与安全推出规则。总开关默认打开；设置和目录继续使用 `~/Library/Application Support/Oil Find/external-drives/drives.json` 与 `<UUID>.oilfind`，升级不迁移或重写目录。推出审批同步停止整盘或指定分区，并立即撤下在线来源；启动时未连接的目录不载入。重新挂载沿用目录与设备事件游标，有效历史只补齐变化，无历史按核心规则重扫。逐盘关闭或移除会删除该盘目录，移除后的已挂载卷直到下一次连接才重新加入。
+公开 `ExternalDriveCatalog` 免费管理当前连接的本地、可见、非启动卷，保留 M21 的 UUID 识别、过滤与安全推出规则。总开关默认打开；设置和目录继续使用 `~/Library/Application Support/Cabure Local/external-drives/drives.json` 与 `<UUID>.cabure`，升级不迁移或重写目录。推出审批同步停止整盘或指定分区，并立即撤下在线来源；启动时未连接的目录不载入。重新挂载沿用目录与设备事件游标，有效历史只补齐变化，无历史按核心规则重扫。逐盘关闭或移除会删除该盘目录，移除后的已挂载卷直到下一次连接才重新加入。
 
 `ExternalDriveCatalogReading` 只向扩展提供已知磁盘身份、启用与连接状态、目录 URL 和主线程变化通知。公开层不加载离线来源；可选扩展独立载入未连接盘的本机目录，通过现有 `searchSources()` 提供来源。重新连接、移除或关闭时撤下对应离线来源，宿主合并启动卷、公开在线卷与扩展来源。
 
@@ -267,7 +265,7 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 类型为 folder、app、doc、image、video、audio、code、archive；CLI 的 `--kind` 还接受 0…8，非法值报错并非零退出。其余语法：双引号、`*` / `?`、`ext:`、`file:`、`folder:`、`size:`、`dm:`、`path:`、`case:`、`regex:`，见 README。
 
-解析返回可执行 Query 与结构化诊断。无效 regex、kind、size、dm 原子不阻断其他条件；仅无效条件时保留不可匹配的名称条件，不显示最近文件。编辑器通过 UTF-16 光标范围和组字状态延迟诊断，光标仍在词内（含词末）或组字时不报告。诊断、结果与当前查询一起提交；无结果时显示诊断空状态，有结果时底栏显示第一条诊断。⌘/ 打开/关闭语法速查，Esc 先关闭速查；内容与官网语法表逐字一致。
+解析返回可执行 Query 与结构化诊断。无效 regex、kind、size、dm 原子不阻断其他条件；仅无效条件时保留不可匹配的名称条件，不显示最近文件。编辑器通过 UTF-16 光标范围和组字状态延迟诊断，光标仍在词内（含词末）或组字时不报告。诊断、结果与当前查询一起提交；无结果时显示诊断空状态，有结果时底栏显示第一条诊断。⌘/ 打开/关闭语法速查，Esc 先关闭速查。
 
 ## 未覆盖统计
 
@@ -275,31 +273,16 @@ playground xcarchive dsym rtfd scptd lproj logicx band screenstudio pages number
 
 统计归属 IndexStore，跟随扫描替换、压实与版本保存；索引格式 3 在原数组后附加有长度上限的统计 JSON，兼容读取格式 2（统计为空），只保留一份索引。设置只展示非零行，范围行展开后按开关显示示例；卷统计按当前挂载点刷新，排除在线且已有索引的来源根路径，不改写 store 中的统计。单路径检查优先交给已提供的来源的中性 `SearchSource.explain(path:)` 回调，限定在该来源根路径内并使用自身索引配置；已知但未连接且没有来源的磁盘显示名称与未连接原因；其余路径由启动卷解释，未接入的外置磁盘和网络卷归为不在索引范围内。磁盘检查在索引锁外执行。
 
-## 更新
+## 打包
 
-发布说明唯一来源为 `site/content/releases.ts`，版本倒序排列，官网 `/changelog` 与 `/en/changelog` 直接读取。`scripts/package.sh` 必须使用已有的「Oil Find Self-Signed」证书签名，从 zip 的实际大小、SHA-256 与当前发布说明生成 `site/public/updates/latest.json`；缺少说明或证书时失败。清单为静态 HTTPS 资源，`Cache-Control: no-cache`，zip 沿用下载目录缓存。应用不使用 Apple Developer ID、Sparkle 或第三方更新包。
+`scripts/package.sh` 使用稳定签名身份构建应用、生成版本 zip 并验证打包后启动，不执行部署。应用没有内置更新机制：原项目的更新检查、下载与安装代码已从本 fork 移除。打包启动检查通过环境变量 `CABURE_LAUNCH_ACK` 指定的文件确认应用完成启动。
 
-`OilFindCore/Update` 提供语义版本、清单、偏好、网络、安装与重启类型。版本遵守 SemVer，预发布版本低于正式版，忽略版本元数据；仅语义版本相同时比较 build。最低系统要求高于当前系统时不提示。`automaticUpdates` 默认为 true；启动 30 秒后检查一次，随后每 24 小时检查。`skippedUpdateVersion` 仅阻止该版本的自动提示，不影响手动检查。网络失败自动检查静默，手动检查报告原因。
+## 应用
 
-版本检查只有一个 GET 请求，使用临时 URLSession，禁用缓存、cookie 和凭证，不携带设备标识、语言或本机路径；User-Agent 为 `OilFind/<版本>`。正式应用清单地址固定为 `https://find.oiloil.org/updates/latest.json`，仅接受 HTTPS 下载与清单同一主机的 zip，不跟随重定向。调试版不执行更新检查；快照与临时目录端到端演练入口仅在 DEBUG 编译，正式版没有清单地址覆盖入口。
+Caburé 的公开核心与应用库使用 MIT 许可证，免费搜索始终可用。公开应用库不包含私有产品状态、设备身份或授权网络请求，可选功能通过 ApplicationExtension 接入。旧版授权清理启动时静默尽力执行一次，失败不影响免费功能。
 
-用户确认安装后，URLSession 下载到临时目录并报告进度；流式校验大小与 SHA-256。在当前应用旁建立同卷、0700 权限的临时工作目录，检查压缩包路径与符号链接后用 `ditto -x -k` 解压。Security 从 `SecCodeCopySelf` 取得当前运行代码，再取得其 designated requirement；新包必须签名有效且满足该要求（同一 bundle id 与证书 leaf 哈希），Info.plist 的 bundle id 必须为 `com.oiloil.find`，版本高于当前并与清单一致。
+`AppLanguage` 管理系统默认、简体中文和英文三种语言选择；语言偏好保存在 UserDefaults，`Sources/CabureUI/L10n.swift` 是免费应用界面文案的唯一来源。语言变化通知搜索面板、菜单、欢迎页、设置及更新窗口即时重新显示文案。
 
-安装先记录收据，移动当前应用到工作目录的 `previous.app`，再把新应用移到原位置。第二次移动失败立即还原备份；如果还原本身发生文件系统错误，则保留备份，不删除工作目录。当前应用或所在目录不可写时停止，不尝试提权。文件操作与签名校验通过协议注入，所有校验发生在替换之前。
+版本与 build 来自 `Resources/Info.plist`。`scripts/build-app.sh --debug` 打包的调试版提供 `--snapshot` 界面快照；正式版没有该入口。正式版在签名前移除包含本机源码路径的调试符号；调试版保留调试信息。`scripts/package.sh` 生成版本安装包并验证打包后启动，不执行部署。
 
-替换后启动分离的等待进程，以位置参数传入路径，等待当前进程退出再用 `open -n -W` 打开原位置的新应用；当前进程正常退出时仍执行索引保存。新进程尽早记录 PID，启动完成后按匹配目标路径、版本和 build 的收据写入独立的 `launch-confirmed` 标记，等待进程收到确认后删除备份与临时目录。清理失败不影响已确认启动的新应用，下次启动再清理。等待进程启动失败时应用还原旧包；`open` 失败、新进程提前退出或 60 秒内没有启动确认时，等待进程停止未完成启动的新进程，还原并重开旧包。旧包按失败标记显示原因并清理临时目录。下载与校验失败清理临时文件，替换失败保留可用应用与必要备份。
-
-`UpdateManager` 在主线程拥有检查、可更新、下载、安装、最新和失败状态；网络与安装不阻塞界面，重复操作在处理中禁用。下载与安装期间禁止提前退出，启动等待进程后才允许正常退出；下载文件在退出前显式清理，不依赖异步任务的 defer。菜单显示可用版本与下载进度，更新窗口复用同一状态，设置通用区域提供自动检查开关、提示、手动检查和当前版本。双语界面文案集中在 `Sources/OilFindApp/L10n.swift`。
-
-
-## 应用与官网
-
-Oil Find 的公开核心与应用库使用 MIT 许可证，免费搜索始终可用。公开应用库不包含私有产品状态、设备身份或授权网络请求，可选功能通过 ApplicationExtension 接入。旧版授权清理启动时静默尽力执行一次，失败不影响免费功能。
-
-`AppLanguage` 管理系统默认、简体中文和英文三种语言选择；语言偏好保存在 UserDefaults，`Sources/OilFindApp/L10n.swift` 是免费应用界面文案的唯一来源。语言变化通知搜索面板、菜单、欢迎页、设置及更新窗口即时重新显示文案。
-
-`site/` 是 Next.js App Router、React 和 TypeScript 官网，使用 pnpm 开发，运行时依赖为 `next`、`react`、`react-dom`、`stripe`；Stripe SDK 用于官网授权接口。npm 与 pnpm 锁文件保持一致。中文首页为 `/`，英文首页为 `/en`，更新日志位于 `/changelog` 与 `/en/changelog`。官网的授权相关页面与接口由官网任务维护，公开应用库不依赖其内部实现。
-
-版本与 build 来自 `Resources/Info.plist`。`scripts/build-app.sh --debug` 打包的调试版提供 `--snapshot` 界面快照；正式版没有该入口。正式版在签名前移除包含本机源码路径的调试符号；调试版保留调试信息。`scripts/package.sh` 生成版本安装包、通用下载包与更新清单，不执行部署。
-
-应用资源包放在 `Contents/Resources`。AI 图标显式查找安装后的资源目录及 SwiftPM 运行目录，资源缺失时使用应用图标或系统图标；不调用可能回退到开发机绝对路径并触发 fatalError 的 `Bundle.module`。打包在生成更新清单前运行 `Tests/Scripts/test_packaged_launch.py`：从最终 zip 解压，禁止访问所有 `.build` 目录、真实用户目录、钥匙串服务及网络，强制开启 AI 来源，并检查新进程提交更新器的启动确认后仍存活。CI 同时检查免费正式应用的隔离启动。
+应用资源包放在 `Contents/Resources`。AI 图标显式查找安装后的资源目录及 SwiftPM 运行目录，资源缺失时使用应用图标或系统图标；不调用可能回退到开发机绝对路径并触发 fatalError 的 `Bundle.module`。打包时运行 `Tests/Scripts/test_packaged_launch.py`：从最终 zip 解压，禁止访问所有 `.build` 目录、真实用户目录、钥匙串服务及网络，强制开启 AI 来源，并检查新进程写入启动确认文件后仍存活。CI 同时检查免费正式应用的隔离启动。

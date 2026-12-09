@@ -1,9 +1,9 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
-  "name": "oil-find",
-  "title": "Oil Find",
-  "description": "Search files with Oil Find from Raycast, using its index, filters and search syntax.",
-  "icon": "oil-find.png",
+  "name": "cabure",
+  "title": "Caburé",
+  "description": "Search files with Caburé from Raycast, using its index, filters and search syntax.",
+  "icon": "cabure.png",
   "author": "edgardmello",
   "license": "MIT",
   "platforms": [
@@ -15,9 +15,9 @@
   "commands": [
     {
       "name": "search-files",
-      "title": "Search Files with Oil Find",
-      "subtitle": "Oil Find",
-      "description": "Search files and folders in the Oil Find index. Supports Oil Find syntax such as *.pdf, in:~/Documents, dm:week and size:>10mb, plus the filters from your Oil Find library.",
+      "title": "Search Files with Caburé",
+      "subtitle": "Caburé",
+      "description": "Search files and folders in the Caburé index. Supports Caburé syntax such as *.pdf, in:~/Documents, dm:week and size:>10mb, plus the filters from your Caburé library.",
       "mode": "view"
     }
   ],
@@ -25,8 +25,8 @@
     {
       "name": "applicationPath",
       "type": "textfield",
-      "title": "Oil Find App Path",
-      "description": "Absolute path to Oil Find.app or a development build. Leave blank to use the app in Applications.",
+      "title": "Caburé App Path",
+      "description": "Absolute path to Caburé.app or a development build. Leave blank to use the app in Applications.",
       "required": false
     },
     {

@@ -9,15 +9,19 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class InstallTests(unittest.TestCase):
-    def run_install(self, failure=""):
+    def run_install(self, failure="", legacy=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scripts = root / "scripts"
             scripts.mkdir()
-            destination = root / "Applications" / "Oil Find.app"
+            destination = root / "Applications" / "Caburé.app"
             destination.mkdir(parents=True)
             (destination / "old-only").write_text("old")
-            source = root / "build" / "Oil Find.app"
+            source = root / "build" / "Caburé.app"
+            if legacy:
+                (root / "Applications" / "Oil Find.app").mkdir()
+            home = root / "home"
+            home.mkdir()
             source.mkdir(parents=True)
             (source / "new-only").write_text("new")
             script = (ROOT / "scripts/install.sh").read_text().replace("/Applications", str(root / "Applications"))
@@ -35,7 +39,7 @@ with open(os.environ["CALLS"], "a") as f: f.write(name + " " + " ".join(args) + 
 failure = os.environ.get("FAILURE")
 if name == "ditto": shutil.copytree(*args)
 if name == "codesign":
-    if "-d" in args: print('designated => identifier "com.oiloil.find"')
+    if "-d" in args: print('designated => identifier "com.edgardmello.local.cabure"')
     if "--test-requirement" in args:
         if not args[args.index("--test-requirement") + 1].startswith("="): sys.exit(2)
         if failure == "signature": sys.exit(1)
@@ -48,10 +52,12 @@ if name == "swift" and failure == "launch" and "--verify-launch" in args: sys.ex
             log = root / "calls"
             result = subprocess.run(["bash", str(scripts / "install.sh")], capture_output=True, text=True,
                                     env=dict(os.environ, PATH=str(binary) + ":" + os.environ["PATH"],
-                                             CALLS=str(log), FAILURE=failure))
+                                             CALLS=str(log), FAILURE=failure, HOME=str(home)))
             files = {p.name for p in destination.iterdir()}
             calls = log.read_text()
-            leftovers = list(destination.parent.glob(".oilfind-install.*"))
+            leftovers = list(destination.parent.glob(".cabure-install.*"))
+            self.legacy_left = (root / "Applications" / "Oil Find.app").exists()
+            self.trashed = [p.name for p in (home / ".Trash").glob("*")] if (home / ".Trash").exists() else []
             return result, files, calls, leftovers
 
     def test_replacement_removes_old_bundle_files(self):
@@ -60,6 +66,19 @@ if name == "swift" and failure == "launch" and "--verify-launch" in args: sys.ex
         self.assertEqual(files, {"new-only"})
         self.assertIn("--verify-launch", calls)
         self.assertFalse(leftovers)
+
+    def test_successful_install_moves_legacy_app_to_trash(self):
+        result, files, calls, leftovers = self.run_install(legacy=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.legacy_left)
+        self.assertEqual(len(self.trashed), 1)
+        self.assertTrue(self.trashed[0].startswith("Oil Find "))
+
+    def test_failed_install_keeps_legacy_app(self):
+        result, files, calls, leftovers = self.run_install("launch", legacy=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.legacy_left)
+        self.assertEqual(self.trashed, [])
 
     def test_identity_mismatch_leaves_running_app_untouched(self):
         result, files, calls, leftovers = self.run_install("signature")

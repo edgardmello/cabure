@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-// Must match OilFindRaycastProtocol in the app's Info.plist.
+// Must match CabureRaycastProtocol in the app's Info.plist.
 const protocolVersion = "2";
 
 export interface SearchItem {
@@ -31,22 +31,22 @@ export interface BridgeResponse {
   error?: string;
 }
 
-export interface OilFindApplication {
+export interface CabureApplication {
   application: string;
   executable: string;
 }
 
-/** The bundle of an Oil Find that is already running, so a build outside Applications works too. */
+/** The bundle of an Caburé that is already running, so a build outside Applications works too. */
 function runningApplication() {
   const processes = spawnSync("/bin/ps", ["-Axo", "comm="], { encoding: "utf8" }).stdout ?? "";
-  const executable = processes.split("\n").find((line) => line.endsWith(".app/Contents/MacOS/OilFind"));
-  return executable?.slice(0, -"/Contents/MacOS/OilFind".length);
+  const executable = processes.split("\n").find((line) => line.endsWith(".app/Contents/MacOS/CabureApp"));
+  return executable?.slice(0, -"/Contents/MacOS/CabureApp".length);
 }
 
-export function findApplication(applicationPath: string | undefined): OilFindApplication {
+export function findApplication(applicationPath: string | undefined): CabureApplication {
   const configured = applicationPath?.trim();
   const installed = ["/Applications", join(homedir(), "Applications")].flatMap((folder) =>
-    ["Oil Find.app", "Oil Find Preview.app"].map((name) => join(folder, name)),
+    ["Caburé.app"].map((name) => join(folder, name)),
   );
   const running = runningApplication();
   const candidates = configured
@@ -54,7 +54,7 @@ export function findApplication(applicationPath: string | undefined): OilFindApp
     : [...(running ? [running] : []), ...installed];
   let outdated = false;
   for (const candidate of candidates) {
-    const executable = join(candidate, "Contents", "MacOS", "OilFind");
+    const executable = join(candidate, "Contents", "MacOS", "CabureApp");
     try {
       accessSync(executable, constants.X_OK);
     } catch {
@@ -62,7 +62,7 @@ export function findApplication(applicationPath: string | undefined): OilFindApp
     }
     const version = spawnSync(
       "/usr/libexec/PlistBuddy",
-      ["-c", "Print :OilFindRaycastProtocol", join(candidate, "Contents", "Info.plist")],
+      ["-c", "Print :CabureRaycastProtocol", join(candidate, "Contents", "Info.plist")],
       { encoding: "utf8" },
     );
     if (version.status === 0 && version.stdout.trim() === protocolVersion) {
@@ -72,8 +72,8 @@ export function findApplication(applicationPath: string | undefined): OilFindApp
   }
   throw new Error(
     outdated
-      ? "This Oil Find version does not support Raycast yet. Update Oil Find, or set Oil Find App Path to a newer build."
-      : "Oil Find was not found. Install it in Applications, or set Oil Find App Path in the extension preferences.",
+      ? "This Caburé version does not support Raycast yet. Update Caburé, or set Caburé App Path to a newer build."
+      : "Caburé was not found. Install it in Applications, or set Caburé App Path in the extension preferences.",
   );
 }
 
@@ -114,7 +114,7 @@ export function startBridge(
     busy = true;
     child.stdin.write(line + "\n");
     // The first request loads the whole index, which can take a while on large disks.
-    timeout = setTimeout(() => fail("Oil Find did not respond. Retry, or update Oil Find."), 30_000);
+    timeout = setTimeout(() => fail("Caburé did not respond. Retry, or update Caburé."), 30_000);
   }
 
   output.on("line", (line) => {
@@ -123,14 +123,14 @@ export function startBridge(
     try {
       onResponse(JSON.parse(line) as BridgeResponse);
     } catch {
-      fail("Oil Find returned an unexpected response. Update Oil Find and retry.");
+      fail("Caburé returned an unexpected response. Update Caburé and retry.");
       return;
     }
     flush();
   });
-  child.on("error", () => fail("Could not start Oil Find. Check Oil Find App Path and retry."));
-  child.stdin.on("error", () => fail("Lost the connection to Oil Find. Retry."));
-  child.on("close", () => fail("Oil Find stopped responding. Retry."));
+  child.on("error", () => fail("Could not start Caburé. Check Caburé App Path and retry."));
+  child.stdin.on("error", () => fail("Lost the connection to Caburé. Retry."));
+  child.on("close", () => fail("Caburé stopped responding. Retry."));
 
   return {
     send(id: number, request: Request) {

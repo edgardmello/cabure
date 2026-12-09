@@ -11,25 +11,20 @@ import time
 
 
 def check_launch(package):
-    if subprocess.run(["/usr/bin/pgrep", "-x", "OilFind"], capture_output=True).returncode == 0:
-        raise RuntimeError("Quit the running Oil Find before checking the packaged launch.")
-    with tempfile.TemporaryDirectory(prefix="oilfind-launch-") as temporary:
+    if subprocess.run(["/usr/bin/pgrep", "-x", "CabureApp"], capture_output=True).returncode == 0:
+        raise RuntimeError("Quit the running Caburé before checking the packaged launch.")
+    with tempfile.TemporaryDirectory(prefix="cabure-launch-") as temporary:
         root = Path(temporary).resolve()
         if package.is_dir():
-            app = root / "Oil Find.app"
+            app = root / "Caburé.app"
             subprocess.run(["/usr/bin/ditto", str(package), str(app)], check=True)
         else:
             subprocess.run(["/usr/bin/ditto", "-x", "-k", str(package), str(root)], check=True)
-            app = root / "Oil Find.app"
+            app = root / "Caburé.app"
         subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)], check=True)
         with (app / "Contents/Info.plist").open("rb") as source:
             info = plistlib.load(source)
-        workspace = root / ".oilfind-update-launch-check"
-        workspace.mkdir()
-        (workspace / "receipt.json").write_text(json.dumps({
-            "target": str(app), "version": info["CFBundleShortVersionString"],
-            "build": int(info["CFBundleVersion"]), "previousVersion": "0.0.0", "previousBuild": 0,
-        }))
+        acknowledgement = root / "launch-confirmed"
         home = root / "home"
         home.mkdir()
         # Deny every SwiftPM build directory, not just this checkout's current path.
@@ -42,19 +37,20 @@ def check_launch(package):
                            f'(deny file-write* (subpath {real_home}))\n'
                            '(deny mach-lookup (global-name "com.apple.securityd"))\n'
                            '(deny network*)\n')
-        command = ["/usr/bin/sandbox-exec", "-f", str(profile), str(app / "Contents/MacOS/OilFind"),
+        command = ["/usr/bin/sandbox-exec", "-f", str(profile), str(app / "Contents/MacOS/CabureApp"),
                    "-aiTopicsEnabled", "YES", "-aiTopicsProvider.codex.enabled", "YES",
                    "-aiTopicsProvider.claude.enabled", "NO", "-aiTopicsProvider.workbuddy.enabled", "NO",
-                   "-didFinishOnboarding", "YES", "-automaticUpdates", "NO",
+                   "-didFinishOnboarding", "YES",
                    "-legacyAuthorizationCleanupCompleted", "YES"]
         with (root / "launch.log").open("w+") as log:
-            process = subprocess.Popen(command, env={**os.environ, "CFFIXED_USER_HOME": str(home)},
+            process = subprocess.Popen(command, env={**os.environ, "CFFIXED_USER_HOME": str(home),
+                                            "CABURE_LAUNCH_ACK": str(acknowledgement)},
                                        stdout=log, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 15
                 confirmed_at = None
                 while process.poll() is None and time.monotonic() < deadline:
-                    if (workspace / "launch-confirmed").exists():
+                    if acknowledgement.exists():
                         if confirmed_at is None:
                             confirmed_at = time.monotonic()
                         elif time.monotonic() - confirmed_at >= 2:
