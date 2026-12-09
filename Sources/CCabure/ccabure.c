@@ -237,7 +237,7 @@ void sift_exclude_name_batch(const uint32_t *ids, size_t count,
 static size_t align4(size_t n) { return (n+3)&~(size_t)3; }
 int sift_read_dir(int fd,void *scratch,size_t scratch_size,cabure_dirent *out,int out_cap) {
     struct attrlist al={0}; al.bitmapcount=ATTR_BIT_MAP_COUNT;
-    al.commonattr=ATTR_CMN_RETURNED_ATTRS|ATTR_CMN_NAME|ATTR_CMN_ERROR|ATTR_CMN_DEVID|ATTR_CMN_OBJTYPE|ATTR_CMN_MODTIME|ATTR_CMN_FLAGS|ATTR_CMN_FILEID;
+    al.commonattr=ATTR_CMN_RETURNED_ATTRS|ATTR_CMN_NAME|ATTR_CMN_ERROR|ATTR_CMN_DEVID|ATTR_CMN_OBJTYPE|ATTR_CMN_CRTIME|ATTR_CMN_MODTIME|ATTR_CMN_FLAGS|ATTR_CMN_FILEID;
     al.fileattr=ATTR_FILE_DATALENGTH;
     int n; do { n=getattrlistbulk(fd,&al,scratch,scratch_size,0); } while(n<0&&errno==EINTR);
     if(n<=0)return n;
@@ -255,6 +255,7 @@ int sift_read_dir(int fd,void *scratch,size_t scratch_size,cabure_dirent *out,in
         if(got.commonattr&ATTR_CMN_NAME) { attrreference_t ref; uint8_t *refp=p; TAKE(ref,sizeof(ref)); uint8_t *str=refp+ref.attr_dataoffset; if(str<cur||str>=end){errno=EIO;return -1;} e.name=(const char*)str; e.name_len=(uint32_t)strnlen((const char*)str,(size_t)(end-str)); }
         if(got.commonattr&ATTR_CMN_DEVID) { dev_t v; TAKE(v,sizeof(v)); e.dev=v; }
         if(got.commonattr&ATTR_CMN_OBJTYPE) { fsobj_type_t v; TAKE(v,sizeof(v)); e.type=v==VDIR?1:v==VLNK?2:v==VREG?0:3; }
+        if(got.commonattr&ATTR_CMN_CRTIME) { struct timespec v; TAKE(v,sizeof(v)); e.btime=v.tv_sec; }
         if(got.commonattr&ATTR_CMN_MODTIME) { struct timespec v; TAKE(v,sizeof(v)); e.mtime=v.tv_sec; }
         if(got.commonattr&ATTR_CMN_FLAGS) TAKE(e.bsd_flags,sizeof(uint32_t));
         if(got.commonattr&ATTR_CMN_FILEID) TAKE(e.fileid,sizeof(uint64_t));
@@ -268,7 +269,7 @@ int sift_read_dir(int fd,void *scratch,size_t scratch_size,cabure_dirent *out,in
             else if(!S_ISDIR(target.st_mode)) e.error=ENOTDIR;
             else {
                 e.fileid=target.st_ino; e.dev=target.st_dev; e.bsd_flags=target.st_flags;
-                e.mtime=target.st_mtimespec.tv_sec;
+                e.mtime=target.st_mtimespec.tv_sec; e.btime=target.st_birthtimespec.tv_sec;
             }
         }
         out[k]=e; cur=end;

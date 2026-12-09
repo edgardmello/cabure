@@ -31,6 +31,7 @@ public enum SettingsPreferences {
         switch defaults.string(forKey: recent ? "recentSortKey" : "sortKey") {
         case "name": key = .name
         case "modified": key = .modified
+        case "created": key = .created
         case "size": key = .size
         default: key = recent ? .modified : .relevance
         }

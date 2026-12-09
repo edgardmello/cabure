@@ -197,7 +197,8 @@ public final class IndexManager {
                     return
                 }
                 let uuid = self.deviceUUID(config: config)
-                if let s = IndexStore.load(from: self.dbURL.path), s.configFingerprint == self.fingerprint(config),
+                // A catalog saved before creation times were indexed is rescanned once while the volume is mounted.
+                if let s = IndexStore.load(from: self.dbURL.path), s.hasCreationDates, s.configFingerprint == self.fingerprint(config),
                    (self.volumeUUID != nil || s.rootPath == config.rootPath), self.cursorIsValid(s, config: config, uuid: uuid) {
                     let rootChanged = s.rootPath != config.rootPath
                     if self.volumeUUID != nil { s.rebase(to: config.rootPath) }

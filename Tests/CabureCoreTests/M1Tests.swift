@@ -222,7 +222,7 @@ final class M1Tests: XCTestCase {
         XCTAssertFalse(f.ids("xmwd",SearchOptions(pinyin:false)).contains(f.root.appendingPathComponent("项目/项目文档.md").path))
     } }
     func testT11Sort() throws { try withFixture { f in
-        for sort in [SortKey.relevance,.name,.modified,.size] {
+        for sort in [SortKey.relevance,.name,.modified,.created,.size] {
             let r=Searcher.search(Query.parse("readme"),options:.init(sort:sort,ascending:sort == .name),in:f.store)!
             XCTAssertEqual(r.sortedCount,r.total)
             XCTAssertEqual(r.scores.count,sort == .relevance ? r.sortedCount : 0)
@@ -234,6 +234,7 @@ final class M1Tests: XCTestCase {
                     let x=f.store.nameBytes(a), y=f.store.nameBytes(b)
                     XCTAssertLessThanOrEqual(sift_name_compare(x.baseAddress,x.count,y.baseAddress,y.count),0)
                 case .modified: XCTAssertGreaterThanOrEqual(f.store.mtime[Int(a)],f.store.mtime[Int(b)])
+                case .created: XCTAssertGreaterThanOrEqual(f.store.btime[Int(a)],f.store.btime[Int(b)])
                 case .size: XCTAssertGreaterThanOrEqual(f.store.size(a),f.store.size(b))
                 }
             }

@@ -1,7 +1,7 @@
 import Foundation
 import CCabure
 
-public enum SortKey: String { case relevance, name, modified, size }
+public enum SortKey: String { case relevance, name, modified, created, size }
 public struct SearchOptions {
     public var sort: SortKey = .relevance
     public var ascending: Bool = false
@@ -1175,6 +1175,9 @@ public enum Searcher {
             return cmp == 0 ? a.id < b.id : (options.ascending ? cmp < 0 : cmp > 0)
         case .modified:
             let x = store.mtime[Int(a.id)], y = store.mtime[Int(b.id)]
+            return x == y ? a.id < b.id : (options.ascending ? x < y : x > y)
+        case .created:
+            let x = store.btime[Int(a.id)], y = store.btime[Int(b.id)]
             return x == y ? a.id < b.id : (options.ascending ? x < y : x > y)
         case .size:
             let x = store.size(a.id), y = store.size(b.id)

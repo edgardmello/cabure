@@ -57,13 +57,13 @@ final class M7StorageTests: XCTestCase {
             let store = persistenceStore()
             try store.save(to: url.path)
             let original = try Data(contentsOf: url)
-            XCTAssertEqual(original[8], 3)
+            XCTAssertEqual(original[8], 4)
             XCTAssertNotNil(IndexStore.load(from: url.path))
 
             let count = 3, namesLen = 2, altCount = 2
             let nameOffStart = 257
             let parentStart = nameOffStart + (count + 1) * 4
-            let namesStart = 256 + 1 + (count + 1) * 4 + count * 12 + count * 3
+            let namesStart = 256 + 1 + (count + 1) * 4 + count * 16 + count * 3
             let kindStart = namesStart - count
             let altOffStart = namesStart + namesLen
             let altOwnerStart = altOffStart + (altCount + 1) * 4

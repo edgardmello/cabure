@@ -102,7 +102,7 @@ final class FilterBar: FlippedView, NSMenuDelegate {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     static func sortName(_ key: SortKey) -> String {
-        switch key { case .relevance: return "relevance"; case .name: return "name"; case .modified: return "modified"; case .size: return "size" }
+        key.rawValue
     }
     private var activeTint: NSColor {
         NSColor.secondaryLabelColor.blended(withFraction: tintStrength, of: .controlAccentColor) ?? .controlAccentColor
