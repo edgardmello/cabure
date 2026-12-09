@@ -216,6 +216,18 @@ private final class ResultTable: NSTableView {
         if selectedRow >= 0, row(at: convert(event.locationInWindow, from: nil)) == selectedRow { onPointerReselection?() }
         super.mouseDown(with: event)
     }
+    // AppKit answers an accessibility client's request for the table's children or rows with an element for every
+    // row, built on the main thread: a one-letter search with 160,000 results froze the panel 1.5 s per request.
+    // Those requests get the rows on screen instead, which AppKit builds cheaply; moving the selection scrolls the
+    // next ones in. The rows are AppKit's own elements, passed through untouched: this older entry point is the one
+    // that can hand them over, since accessibilityVisibleRows() comes from a protocol Swift can't call super on.
+    @available(macOS, deprecated: 10.10)
+    override func accessibilityAttributeValue(_ attribute: NSAccessibility.Attribute) -> Any? {
+        switch attribute {
+        case .children, .rows: return super.accessibilityAttributeValue(.visibleRows)
+        default: return super.accessibilityAttributeValue(attribute)
+        }
+    }
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))
         guard row >= 0 else { return nil }

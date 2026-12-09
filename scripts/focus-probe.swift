@@ -95,6 +95,8 @@ func previewTitle() -> String? { previewWindow().flatMap { attribute($0, kAXTitl
 func previewDocument() -> String? { previewWindow().flatMap { attribute($0, kAXDocumentAttribute) } }
 func find(identifier: String, in element: AXUIElement, depth: Int = 0) -> AXUIElement? {
     if (attribute(element, kAXIdentifierAttribute) as String?) == identifier { return element }
+    // The results table holds no preview, and walking it costs Caburé time with every row on screen.
+    if (attribute(element, kAXRoleAttribute) as String?) == kAXTableRole { return nil }
     guard depth < 14, let children: [AXUIElement] = attribute(element, kAXChildrenAttribute) else { return nil }
     for child in children { if let found = find(identifier: identifier, in: child, depth: depth + 1) { return found } }
     return nil
