@@ -303,7 +303,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         results.onRefreshApplied = { [weak self] result in self?.resultDidChange(result) }
         results.onDragging = { [weak self] active in
             self?.dragging = active
-            if !active { self?.hideIfInactive() }
+            if active { self?.rememberSearch() } else { self?.hideIfInactive() }
         }
         quickLook.selectedURL = { [weak self] in
             guard let self, self.results.selectedItem?.source.isOnline == true else { return nil }
@@ -662,7 +662,8 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         volumeScope = filter.volume
         hiddenOnly = filter.hiddenOnly
         fuzzyNames = filter.fuzzyNames ?? false
-        filters.select(Int(filter.kind ?? 0), notify: false)
+        let topics = filter.additionalOnly == true && filters.additionalTitle != nil
+        filters.select(topics ? FilterBar.names.count : Int(filter.kind ?? 0), notify: false)
         if let sort = filter.sort, let key = SortKey(rawValue: sort.key) {
             var options = filters.options
             options.sortsRecentResults = sortingRecent
@@ -670,7 +671,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             options.ascending = options.sort == key && sort.ascending
             filters.options = options
         }
-        scopeChanged()
+        scopeChanged(resetAdditional: !topics)
     }
 
     private func clearLibraryFilter() {
@@ -709,15 +710,26 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { return }
-            let filter = QuickFilter(name: title, query: self.searchField.text, kind: self.filters.options.kind,
-                                     folder: self.folderScope, volume: self.volumeScope, hiddenOnly: self.hiddenOnly,
-                                     fuzzyNames: self.fuzzyNames && !self.filters.additionalSelected,
-                                     sort: .init(key: self.filters.options.sort.rawValue, ascending: self.filters.options.ascending), criteria: self.savedCriteria)
+            let filter = self.currentSearch(named: title)
             var saved = QuickFilter.load(from: self.preferences)
             if let index = saved.firstIndex(where: { $0.name.caseInsensitiveCompare(title) == .orderedSame }) { saved[index] = filter }
             else { saved.append(filter) }
             QuickFilter.save(saved, to: self.preferences)
         }
+    }
+
+    /// Everything that shapes the results on screen, as a filter that brings them back.
+    func currentSearch(named name: String) -> QuickFilter {
+        QuickFilter(name: name, query: searchField.text, kind: filters.options.kind,
+                    folder: folderScope, volume: volumeScope, hiddenOnly: hiddenOnly,
+                    fuzzyNames: fuzzyNames && !filters.additionalSelected,
+                    sort: .init(key: filters.options.sort.rawValue, ascending: filters.options.ascending), criteria: savedCriteria,
+                    additionalOnly: filters.additionalSelected ? true : nil)
+    }
+
+    /// Called when a result is used: a search that led somewhere is worth finding again.
+    func rememberSearch() {
+        SearchHistory.record(currentSearch(named: searchField.text.trimmingCharacters(in: .whitespacesAndNewlines)), in: preferences)
     }
 
     @objc private func selectVolume(_ item: NSMenuItem) {
@@ -1613,6 +1625,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         guard stateView == nil, (view.window as? SearchPanel)?.hiding != true, let url = selectedURL else { return }
         guard allowOnlineAction() else { return }
         guard FileManager.default.fileExists(atPath: url.path) else { NSSound.beep(); return }
+        rememberSearch()
         results.pressOpen { [weak self] in
             guard self?.allowOnlineAction() == true else { return }
             guard NSWorkspace.shared.open(url) else { NSSound.beep(); return }
@@ -1623,6 +1636,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         guard (view.window as? SearchPanel)?.hiding != true else { return }
         let urls = selectedOnlineItems.map { URL(fileURLWithPath: $0.path) }.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !urls.isEmpty else { NSSound.beep(); return }
+        rememberSearch()
         results.pressOpen { [weak self] in
             var opened = false
             for url in urls { opened = NSWorkspace.shared.open(url) || opened }
@@ -1633,9 +1647,12 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         if multipleSelected {
             let urls = selectedOnlineItems.map { URL(fileURLWithPath: $0.path) }
             guard !urls.isEmpty else { NSSound.beep(); return }
+            rememberSearch()
             NSWorkspace.shared.activateFileViewerSelecting(urls); hidePanel?(); return
         }
-        guard stateView == nil, let url = selectedURL, allowOnlineAction() else { return }; NSWorkspace.shared.activateFileViewerSelecting([url]); hidePanel?()
+        guard stateView == nil, let url = selectedURL, allowOnlineAction() else { return }
+        rememberSearch()
+        NSWorkspace.shared.activateFileViewerSelecting([url]); hidePanel?()
     }
     @discardableResult
     private func allowOnlineAction() -> Bool {
@@ -1690,6 +1707,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
 
     private func openFolderPreviewFile(_ file: URL) {
         guard allowOnlineAction() else { return }
+        rememberSearch()
         if !NSWorkspace.shared.open(file) { NSSound.beep() }
     }
 
@@ -1745,11 +1763,13 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         if multipleSelected {
             let urls = results.selectedItems.map { URL(fileURLWithPath: $0.path) }
             guard stateView == nil, !urls.isEmpty else { return }
+            rememberSearch()
             NSPasteboard.general.clearContents(); NSPasteboard.general.writeObjects(urls.map { $0 as NSURL })
             NSPasteboard.general.setString(urls.map { clipboardPath($0.path) }.joined(separator: "\n"), forType: .string)
             footer.showToast(.copiedPath, value: L10n.text("selection.items", Presentation.countText(urls.count))); return
         }
         guard stateView == nil, let url = selectedURL else { return }
+        rememberSearch()
         NSPasteboard.general.clearContents(); NSPasteboard.general.writeObjects([url as NSURL]); NSPasteboard.general.setString(clipboardPath(url.path), forType: .string)
         footer.showToast(.copiedPath, value: clipboardPath(url.path))
     }
@@ -1758,10 +1778,12 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         if multipleSelected {
             let names = results.selectedItems.map(\.name)
             guard stateView == nil, !names.isEmpty else { return }
+            rememberSearch()
             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(names.joined(separator: "\n"), forType: .string)
             footer.showToast(.copiedName, value: L10n.text("selection.items", Presentation.countText(names.count))); return
         }
         guard stateView == nil, let item = results.selectedItem else { return }
+        rememberSearch()
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(item.name, forType: .string)
         footer.showToast(.copiedName, value: item.name)
     }
@@ -1793,6 +1815,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     private func performAdditional(_ item: AdditionalSearchItem, kind: AdditionalSearchAction.Kind) {
         guard pendingNewSearch == nil, stateView == nil, results.result?.query.raw == searchField.text, additionalSearchProvider?.isEnabled == true,
               let action = item.actions.first(where: { $0.kind == kind }) else { return }
+        rememberSearch()
         let perform = { [weak self] in
             guard let self, self.results.selectedAdditional?.id == item.id, self.additionalSearchProvider?.isEnabled == true else { return }
             self.runAdditional(action)
@@ -1880,6 +1903,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     @objc private func openSelectedInTerminal() {
         guard let item = results.selectedItem, allowOnlineAction(),
               let terminal = preferredApplication("terminalApplication", fallback: "com.apple.Terminal") else { return }
+        rememberSearch()
         let directory = item.flags & SiftFlag.dir != 0 ? item.path : item.parentPath
         NSWorkspace.shared.open([URL(fileURLWithPath: directory)], withApplicationAt: terminal, configuration: .init()) { [weak self] _, error in
             DispatchQueue.main.async {
@@ -1945,6 +1969,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     @objc private func copySelectedFiles() {
         let urls = selectedOnlineItems.map { URL(fileURLWithPath: $0.path) }
         guard !urls.isEmpty, urls.count == results.selectedItems.count else { return }
+        rememberSearch()
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects(urls.map { $0 as NSURL })
     }
@@ -2127,6 +2152,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
 
     private func openWithApplication(_ application: URL, file: URL) {
         guard !multipleSelected, selectedURL == file, allowOnlineAction() else { return }
+        rememberSearch()
         NSWorkspace.shared.open([file], withApplicationAt: application, configuration: .init()) { [weak self] _, error in
             DispatchQueue.main.async {
                 if error == nil { self?.hidePanel?() }
