@@ -35,11 +35,13 @@ public enum LegacyDataMigration {
     }
 
     /// Copies into a sibling first and moves it into place, so a failed copy never leaves a partial folder
-    /// that a later launch would mistake for finished work.
+    /// that a later launch would mistake for finished work. A destination without the main index only holds
+    /// what an earlier run (the CLI, a test launch) started rebuilding, so the migrated copy replaces it.
     private static func copyFolder(from source: URL, to destination: URL, indexExtension: String) throws {
         let files = FileManager.default
+        let mainIndex = destination.appendingPathComponent("index").appendingPathExtension(indexExtension)
         guard source.standardizedFileURL != destination.standardizedFileURL,
-              files.fileExists(atPath: source.path), !files.fileExists(atPath: destination.path) else { return }
+              files.fileExists(atPath: source.path), !files.fileExists(atPath: mainIndex.path) else { return }
         let staging = destination.deletingLastPathComponent().appendingPathComponent("." + destination.lastPathComponent + ".migrating")
         try? files.removeItem(at: staging)
         do {
@@ -49,6 +51,7 @@ public enum LegacyDataMigration {
                     try files.moveItem(at: item, to: item.deletingPathExtension().appendingPathExtension(indexExtension))
                 }
             }
+            if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
             try files.moveItem(at: staging, to: destination)
         } catch {
             try? files.removeItem(at: staging)

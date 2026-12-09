@@ -57,6 +57,19 @@ final class LegacyDataMigrationTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "automaticUpdates"))
     }
 
+    func testReplacesFolderWithoutMainIndex() throws {
+        try write("index.oilfind", in: legacy)
+        try write("content-index/content.sqlite", in: legacy)
+        try write("content-index/content.sqlite", in: current)
+        try write("ai-topics/index.sqlite", in: current)
+        migrate()
+        XCTAssertEqual(try String(contentsOf: current.appendingPathComponent("index.cabure"), encoding: .utf8), "index.oilfind")
+        XCTAssertEqual(try String(contentsOf: current.appendingPathComponent("content-index/content.sqlite"), encoding: .utf8),
+                       "content-index/content.sqlite")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: current.appendingPathComponent("ai-topics").path))
+        XCTAssertTrue(defaults.bool(forKey: LegacyDataMigration.completedKey))
+    }
+
     func testRunsOnlyOnce() throws {
         migrate(preferences: ["first": 1])
         try write("index.oilfind", in: legacy)
