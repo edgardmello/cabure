@@ -1,4 +1,5 @@
 import AppKit
+import CabureCore
 
 enum CompactFileTable {
     static let rowHeight: CGFloat = 24
@@ -7,6 +8,8 @@ enum CompactFileTable {
     static let cardRadius: CGFloat = 12
     static let iconWidth: CGFloat = 44
     static let keys = ["name", "path", "size", "date"]
+    // Path has no sort key: comparing full paths would rebuild every path during the sort.
+    static let sortKeys: [SortKey?] = [.name, nil, .size, .modified]
 
     // Keep the path wider than the name and reserve room for size and date on narrow panels.
     static func widths(for width: CGFloat, proportions: [CGFloat]? = nil) -> [CGFloat] {
@@ -37,6 +40,8 @@ final class CompactFileHeader: NSTableHeaderView {
     var actionsMenu: (() -> NSMenu?)?
     var onResize: (([CGFloat]) -> Void)?
     var onFinishResize: (() -> Void)?
+    var onSort: ((SortKey) -> Void)?
+    var sortOrder: (key: SortKey, ascending: Bool)? { didSet { needsDisplay = true } }
     var proportions: [CGFloat]? { didSet { needsDisplay = true; window?.invalidateCursorRects(for: self) } }
 
     private var columnWidths: [CGFloat] { CompactFileTable.widths(for: bounds.width, proportions: proportions) }
@@ -77,28 +82,54 @@ final class CompactFileHeader: NSTableHeaderView {
             tinted.draw(in: rect)
         }
 
-        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor]
         NSColor.separatorColor.setFill()
         NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
         var x = CompactFileTable.iconWidth
-        for (key, width) in zip(CompactFileTable.keys, columnWidths) {
+        for (index, width) in columnWidths.enumerated() {
             NSColor.separatorColor.setFill()
             NSRect(x: x, y: 6, width: 1, height: 16).fill()
-            let title = L10n.text("stash.column." + key)
-            (title as NSString).draw(in: NSRect(x: x + 8, y: 7, width: max(0, width - 12), height: 15), withAttributes: attributes)
+            let sorted = sortOrder.map { $0.key == CompactFileTable.sortKeys[index] } ?? false
+            let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11, weight: sorted ? .semibold : .regular),
+                                                             .foregroundColor: NSColor.labelColor]
+            let title = L10n.text("stash.column." + CompactFileTable.keys[index])
+            let chevron: CGFloat = sorted ? 14 : 0
+            (title as NSString).draw(in: NSRect(x: x + 8, y: 7, width: max(0, width - 12 - chevron), height: 15), withAttributes: attributes)
+            if sorted, let sortOrder, width > 28 {
+                let image = Theme.symbol(sortOrder.ascending ? "chevron.up" : "chevron.down", size: 8, weight: .semibold)
+                let size = image.size
+                let rect = NSRect(x: x + width - 6 - size.width, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
+                let tinted = NSImage(size: size, flipped: false) { frame in
+                    image.draw(in: frame)
+                    NSColor.secondaryLabelColor.setFill()
+                    frame.fill(using: .sourceAtop)
+                    return true
+                }
+                tinted.draw(in: rect)
+            }
             x += width
         }
     }
 
-    // The headings describe the columns. Sorting continues to use the panel's sort controls.
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if onResize != nil, let divider = dividerRects().firstIndex(where: { $0.contains(point) }) {
             drag = (divider, point.x, columnWidths)
             return
         }
-        guard point.x < CompactFileTable.iconWidth, let menu = actionsMenu?() else { return }
-        NSMenu.popUpContextMenu(menu, with: event, for: self)
+        if point.x < CompactFileTable.iconWidth {
+            if let menu = actionsMenu?() { NSMenu.popUpContextMenu(menu, with: event, for: self) }
+        } else if let onSort, let key = sortKey(at: point.x) {
+            onSort(key)
+        }
+    }
+
+    func sortKey(at x: CGFloat) -> SortKey? {
+        var end = CompactFileTable.iconWidth
+        for (index, width) in columnWidths.enumerated() {
+            end += width
+            if x < end { return CompactFileTable.sortKeys[index] }
+        }
+        return nil
     }
     override func mouseDragged(with event: NSEvent) {
         guard let drag else { return }

@@ -253,6 +253,11 @@ final class ResultsView: FlippedView, NSTableViewDataSource, NSTableViewDelegate
         }
     }
     var onFinishColumnResize: (() -> Void)?
+    var onSortColumn: ((SortKey) -> Void)?
+    var sortOrder: (key: SortKey, ascending: Bool)? {
+        get { compactHeader.sortOrder }
+        set { compactHeader.sortOrder = newValue }
+    }
 
     private var textScale: CGFloat = 1
 
@@ -353,6 +358,7 @@ final class ResultsView: FlippedView, NSTableViewDataSource, NSTableViewDelegate
         table.addTableColumn(column); table.delegate = self; table.dataSource = self
         compactHeader.onResize = { [weak self] in self?.columnProportions = $0 }
         compactHeader.onFinishResize = { [weak self] in self?.onFinishColumnResize?() }
+        compactHeader.onSort = { [weak self] in self?.onSortColumn?($0) }
         table.target = self; table.doubleAction = #selector(doubleClicked)
         // Finder moves on the same volume, copies across volumes, copies with ⌥ and makes aliases with ⌥⌘.
         table.setDraggingSourceOperationMask([.copy, .move, .link, .generic], forLocal: false)

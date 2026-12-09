@@ -298,7 +298,11 @@ final class FilterBar: FlippedView, NSMenuDelegate {
         menu.popUp(positioning: nil, at: NSPoint(x: button.frame.minX, y: button.frame.maxY), in: self)
     }
     @objc private func sortSelected(_ item: NSMenuItem) {
-        let key = [SortKey.relevance, .name, .modified, .size][item.tag]
+        selectSort([SortKey.relevance, .name, .modified, .size][item.tag])
+    }
+    /// Choosing the current key again flips the direction; a new key starts A→Z for names, largest/newest first otherwise.
+    func selectSort(_ key: SortKey) {
+        guard isEnabled else { return }
         options.ascending = options.sort == key && key != .relevance ? !options.ascending : key == .name
         options.sort = key; onSortChange?(); onChange?()
     }

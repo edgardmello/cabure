@@ -254,6 +254,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         filters.searchOptionsMenu = { [weak self] in self?.makeSearchOptionsMenu() ?? NSMenu() }
         filters.savedMenu = { [weak self] in self?.makeQuickFilterMenu() ?? NSMenu() }
         filters.viewMenu = { [weak self] in self?.makeResultsViewMenu() ?? NSMenu() }
+        results.onSortColumn = { [weak self] in self?.filters.selectSort($0) }
         filters.onSortChange = { [weak self] in
             guard let self, !self.snapshot else { return }
             let recent = self.filters.options.sortsRecentResults
@@ -1045,6 +1046,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         var options = filters.options
         if !snapshot { options.pinyin = UserDefaults.standard.bool(forKey: "pinyinEnabled") }
         let query = editingQuery(store: store)
+        results.sortOrder = options.effectiveSort(for: query)
         let minimum = max(1, min(5, preferences.integer(forKey: "minimumSearchLength")))
         let count = searchField.text.trimmingCharacters(in: .whitespacesAndNewlines).count
         if !snapshot && count > 0 && count < minimum {
