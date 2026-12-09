@@ -27,6 +27,10 @@ enum SearchHistory {
         save(load(from: preferences).filter { !$0.sameSearch(as: search) }, to: preferences)
     }
 
+    static func clear(in preferences: UserDefaults) {
+        preferences.removeObject(forKey: storageKey)
+    }
+
     private static func save(_ entries: [QuickFilter], to preferences: UserDefaults) {
         if let data = try? JSONEncoder().encode(entries) { preferences.set(data, forKey: storageKey) }
     }

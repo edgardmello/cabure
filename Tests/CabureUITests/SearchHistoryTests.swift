@@ -112,6 +112,14 @@ final class SearchHistoryTests: XCTestCase {
         XCTAssertEqual(save.keyEquivalentModifierMask, .command)
     }
 
+    func testClearingHistoryForgetsEverySearch() throws {
+        let (preferences, cleanup) = try defaults(); defer { cleanup() }
+        SearchHistory.record(search("invoice"), in: preferences)
+        SearchHistory.clear(in: preferences)
+        XCTAssertTrue(SearchHistory.load(from: preferences).isEmpty)
+        XCTAssertNil(preferences.data(forKey: SearchHistory.storageKey))
+    }
+
     func testDefaultPanelShortcutsAreAllDistinct() {
         XCTAssertEqual(Set(StashShortcut.allCases.map(\.defaultChord)).count, StashShortcut.allCases.count)
     }

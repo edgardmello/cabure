@@ -16,6 +16,8 @@ struct SavedFilterSettings: View {
     @State private var expiry = -1
     @State private var rawEditor = false
     @AppStorage(QuickFilter.expiryKey) private var globalExpiry = 0
+    @AppStorage(SearchHistory.enabledKey) private var keepsHistory = true
+    @AppStorage(SearchHistory.storageKey) private var storedHistory: Data?
     @State private var selection: Int?
     @State private var original: QuickFilter?
     @State private var name = ""
@@ -37,6 +39,8 @@ struct SavedFilterSettings: View {
         _globalExpiry = AppStorage(wrappedValue: 0, QuickFilter.expiryKey, store: preferences)
         _storedLibrary = AppStorage(QuickFilter.libraryKey, store: preferences)
         _storedFilters = AppStorage(QuickFilter.storageKey, store: preferences)
+        _keepsHistory = AppStorage(wrappedValue: true, SearchHistory.enabledKey, store: preferences)
+        _storedHistory = AppStorage(SearchHistory.storageKey, store: preferences)
     }
 
     private var filters: [QuickFilter] { QuickFilter.load(from: preferences) + QuickFilter.library(in: preferences) }
@@ -81,6 +85,10 @@ struct SavedFilterSettings: View {
     var body: some View {
         HStack(spacing: 0) {
             List(selection: Binding(get: { selection }, set: select)) {
+                Section {
+                    Label(L10n.text("history.title"), systemImage: "clock.arrow.circlepath")
+                        .tag(-4)
+                }
                 librarySection(.quick, overview: -1)
                 librarySection(.folder, overview: -2)
                 Section(L10n.text("settings.filters.other")) {
@@ -232,7 +240,21 @@ struct SavedFilterSettings: View {
 
     private func overview(_ selection: Int) -> some View {
         Form {
-            if selection == -3 {
+            if selection == -4 {
+                Section {
+                    Toggle(L10n.text("history.keep"), isOn: $keepsHistory)
+                    HStack {
+                        Text(L10n.text("history.count", String(SearchHistory.load(from: preferences).count)))
+                        Spacer()
+                        Button(L10n.text("history.clear"), role: .destructive) { SearchHistory.clear(in: preferences) }
+                            .disabled(storedHistory == nil)
+                    }
+                } header: {
+                    Text(L10n.text("history.title"))
+                } footer: {
+                    Text(L10n.text("history.hint")).foregroundStyle(.secondary)
+                }
+            } else if selection == -3 {
                 Section(L10n.text("settings.filters.disconnected")) {
                     let disconnected = drives.knownDrives.filter { !$0.isConnected }
                     if disconnected.isEmpty {
