@@ -189,6 +189,7 @@ final class CabureProTests: XCTestCase {
     }
 
     func testRealIndexFindsSupracitadoInPDFs() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["CI"] == "true", "Requires this Mac’s real index and Spotlight data.")
         let indexPath = AppIdentity.indexURL.path
         guard FileManager.default.fileExists(atPath: indexPath),
               let store = IndexStore.load(from: indexPath) else {
@@ -218,6 +219,7 @@ final class CabureProTests: XCTestCase {
     }
 
     func testRealIndexFindsTaggedFiles() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["CI"] == "true", "Requires this Mac’s real index and Spotlight data.")
         let indexPath = AppIdentity.indexURL.path
         guard FileManager.default.fileExists(atPath: indexPath),
               let store = IndexStore.load(from: indexPath) else {
