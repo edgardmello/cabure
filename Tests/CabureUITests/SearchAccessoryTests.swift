@@ -97,8 +97,10 @@ final class SearchAccessoryTests: XCTestCase {
         XCTAssertEqual(try fuzzyMenuState(), .on)
         XCTAssertEqual(controller.filters.options.sort, .size)
         XCTAssertTrue(controller.filters.options.ascending)
-        XCTAssertNil(preferences.string(forKey: "sortKey"))
-        XCTAssertFalse(preferences.bool(forKey: "fuzzyNames"))
+        // Read the suite's own values: registered defaults from other tests in this process also answer string(forKey:).
+        let stored = preferences.persistentDomain(forName: suite) ?? [:]
+        XCTAssertNil(stored["sortKey"])
+        XCTAssertNil(stored["fuzzyNames"])
         try restore("Legacy")
         XCTAssertEqual(controller.searchField.text, "readme")
         XCTAssertEqual(try fuzzyMenuState(), .off)
