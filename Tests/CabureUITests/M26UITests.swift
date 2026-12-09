@@ -274,6 +274,9 @@ extension M26UITests {
         let controller = panel.searchController
         try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
         panel.makeKeyAndOrderFront(nil)
+        // Which view starts focused depends on the system's keyboard navigation setting, so place the caret explicitly.
+        controller.searchField.focus()
+        controller.searchField.editor.selectedRange = NSRange(location: 3, length: 0)
         XCTAssertTrue(controller.handleKey(key(48, characters: "\t")))
         XCTAssertTrue(controller.handleKey(key(16, characters: "y", flags: .command)))
         XCTAssertTrue(controller.quickLook.isVisible)
@@ -457,7 +460,9 @@ extension M26UITests {
         let ended = try wheel(momentum: 3)
         XCTAssertEqual(ended.momentumPhase, .ended)
         scroll.scrollWheel(with: ended)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+        // The refresh lands one quiet period after the momentum ends; slow CI runners need more than a fixed margin.
+        let deadline = Date().addingTimeInterval(2)
+        while view.result !== next && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
         XCTAssertTrue(view.result === next)
         XCTAssertEqual(scroll.contentView.bounds.origin, origin)
     }
