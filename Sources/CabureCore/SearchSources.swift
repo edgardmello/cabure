@@ -80,6 +80,9 @@ public enum MultiSearcher {
                 case .modified:
                     let xs = lhs.mtime[Int(x)], ys = rhs.mtime[Int(y)]
                     if xs != ys { return order.ascending ? xs < ys : xs > ys }
+                case .created:
+                    let xs = lhs.btime[Int(x)], ys = rhs.btime[Int(y)]
+                    if xs != ys { return order.ascending ? xs < ys : xs > ys }
                 case .size:
                     let xs = lhs.size(x), ys = rhs.size(y)
                     if xs != ys { return order.ascending ? xs < ys : xs > ys }

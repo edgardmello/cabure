@@ -30,6 +30,40 @@ final class SearchAppearanceTests: XCTestCase {
         XCTAssertEqual(resized[2], widths[2], accuracy: 0.01)
     }
 
+    func testCompactHeaderClickSortsSortableColumns() throws {
+        _ = NSApplication.shared
+        let header = CompactFileHeader(stash: false)
+        header.frame = NSRect(x: 0, y: 0, width: 700, height: CompactFileTable.headerHeight)
+        let window = NSWindow(contentRect: header.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = header
+        defer { window.close() }
+        let widths = CompactFileTable.widths(for: header.bounds.width)
+        var starts: [CGFloat] = [], x = CompactFileTable.iconWidth
+        for width in widths { starts.append(x); x += width }
+        var clicked: [SortKey] = []
+        header.onSort = { clicked.append($0) }
+        for (start, width) in zip(starts, widths) {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: start + width / 2, y: 10),
+                                                         modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                                         context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            header.mouseDown(with: event)
+        }
+        XCTAssertEqual(clicked, [.name, .size, .created, .modified])
+    }
+
+    func testSortColumnRepeatsFlipDirection() {
+        let bar = FilterBar(frame: .zero)
+        bar.selectSort(.size)
+        XCTAssertEqual(bar.options.sort, .size); XCTAssertFalse(bar.options.ascending)
+        bar.selectSort(.size)
+        XCTAssertTrue(bar.options.ascending)
+        bar.selectSort(.name)
+        XCTAssertEqual(bar.options.sort, .name); XCTAssertTrue(bar.options.ascending)
+        bar.selectSort(.name)
+        XCTAssertFalse(bar.options.ascending)
+    }
+
     func testSearchWindowKeepsUserSizeWithPreviewAndAnchorsTopLeft() throws {
         _ = NSApplication.shared
         let panel = SearchPanel(snapshot: true)

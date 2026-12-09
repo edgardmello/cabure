@@ -28,10 +28,8 @@ public enum SettingsPreferences {
     }
     public static func searchOptions(in defaults: UserDefaults = .standard, recent: Bool = false) -> SearchOptions {
         let key: SortKey
-        switch defaults.string(forKey: recent ? "recentSortKey" : "sortKey") {
-        case "name": key = .name
-        case "modified": key = .modified
-        case "size": key = .size
+        switch defaults.string(forKey: recent ? "recentSortKey" : "sortKey").flatMap(SortKey.init(rawValue:)) {
+        case .some(let stored) where stored != .relevance: key = stored
         default: key = recent ? .modified : .relevance
         }
         var options = SearchOptions(sort: key, ascending: defaults.bool(forKey: recent ? "recentSortAscending" : "sortAscending"), pinyin: defaults.bool(forKey: "pinyinEnabled"))

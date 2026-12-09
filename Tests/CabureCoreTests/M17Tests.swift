@@ -131,6 +131,9 @@ final class M17Tests: XCTestCase {
             var legacy = data
             let length = (0..<4).reduce(0) { $0 | Int(data[116 + $1]) << ($1 * 8) }
             legacy.removeLast(length); legacy[8] = 2
+            // Version 2 also predates the creation-time block that follows mtime.
+            let btimeStart = 256 + store.rootPath.utf8.count + (store.count + 1) * 4 + store.count * 12
+            legacy.removeSubrange(btimeStart..<(btimeStart + store.count * 4))
             try legacy.write(to: db)
             XCTAssertEqual(try XCTUnwrap(IndexStore.load(from: db.path)).coverage, CoverageStats())
         }

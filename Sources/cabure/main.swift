@@ -19,7 +19,7 @@ func report(_ store: IndexStore, scanSeconds: Double? = nil, loadSeconds: Double
     if let t = scanSeconds { print(String(format: "scan=%.3fs rate=%.0f entries/s", t, Double(count)/max(t,0.001))) }
     if let t = loadSeconds { print(String(format: "load=%.3fs", t)) }
     print(String(format: "arrays=%d bytes bytes/entry=%.2f altKeys=%d", store.allocatedBytes, Double(store.allocatedBytes)/Double(max(count,1)), store.altCount))
-    print("nameOff=\((store.capacity+1)*4) parent=\(store.capacity*4) sizeC=\(store.capacity*4) mtime=\(store.capacity*4) flags=\(store.capacity) depth=\(store.capacity) kind=\(store.capacity) names=\(store.namesCapacity) altOff=\((store.altCapacity+1)*4) altOwner=\(store.altCapacity*4) altNames=\(store.altNamesCapacity)")
+    print("nameOff=\((store.capacity+1)*4) parent=\(store.capacity*4) sizeC=\(store.capacity*4) mtime=\(store.capacity*4) btime=\(store.capacity*4) flags=\(store.capacity) depth=\(store.capacity) kind=\(store.capacity) names=\(store.namesCapacity) altOff=\((store.altCapacity+1)*4) altOwner=\(store.altCapacity*4) altNames=\(store.altNamesCapacity)")
     print("hashTable=\(store.tableCapacity * 4) bytes capacity=\(store.tableCapacity) ready=\(store.hashReady)")
     print("noise=\(noise) inPackage=\(inside) hidden=\(hidden) clean=\(clean)")
     var kinds = [Int](repeating: 0, count: 9)
@@ -190,7 +190,7 @@ case "stats", "search", "typing", "bench":
     }
     if command == "search" {
         let q = args.count > 1 ? args[1] : ""
-        let sort: SortKey = ["name": .name, "modified": .modified, "size": .size][option("--sort")] ?? .relevance
+        let sort = SortKey(rawValue: option("--sort")) ?? .relevance
         let kindText = option("--kind")
         let kind = Query.kindValue(kindText)
         if args.contains("--kind") && kind == nil { fputs("invalid --kind: use folder, app, doc, image, video, audio, code, archive or 0...8\n", stderr); exit(2) }

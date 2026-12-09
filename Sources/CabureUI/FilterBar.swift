@@ -102,7 +102,7 @@ final class FilterBar: FlippedView, NSMenuDelegate {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     static func sortName(_ key: SortKey) -> String {
-        switch key { case .relevance: return "relevance"; case .name: return "name"; case .modified: return "modified"; case .size: return "size" }
+        key.rawValue
     }
     private var activeTint: NSColor {
         NSColor.secondaryLabelColor.blended(withFraction: tintStrength, of: .controlAccentColor) ?? .controlAccentColor
@@ -276,7 +276,7 @@ final class FilterBar: FlippedView, NSMenuDelegate {
 
     private func makeSortMenu() -> NSMenu {
         let menu = NSMenu(); menu.delegate = self
-        for (i, key) in [SortKey.relevance, .name, .modified, .size].enumerated() {
+        for (i, key) in SortKey.allCases.enumerated() {
             if i == 0 && options.sortsRecentResults { continue }
             let item = NSMenuItem(title: L10n.text("sort." + Self.sortName(key)), action: #selector(sortSelected(_:)), keyEquivalent: "")
             item.tag = i; item.target = self; item.state = options.sort == key ? .on : .off
@@ -298,7 +298,11 @@ final class FilterBar: FlippedView, NSMenuDelegate {
         menu.popUp(positioning: nil, at: NSPoint(x: button.frame.minX, y: button.frame.maxY), in: self)
     }
     @objc private func sortSelected(_ item: NSMenuItem) {
-        let key = [SortKey.relevance, .name, .modified, .size][item.tag]
+        selectSort(SortKey.allCases[item.tag])
+    }
+    /// Choosing the current key again flips the direction; a new key starts A→Z for names, largest/newest first otherwise.
+    func selectSort(_ key: SortKey) {
+        guard isEnabled else { return }
         options.ascending = options.sort == key && key != .relevance ? !options.ascending : key == .name
         options.sort = key; onSortChange?(); onChange?()
     }

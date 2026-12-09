@@ -10,7 +10,7 @@ final class InlineStashTableTests: XCTestCase {
         tableView.update(files, visible: true)
         let table = try XCTUnwrap(tableView.documentView as? NSTableView)
         XCTAssertEqual(table.numberOfRows, 9)
-        XCTAssertEqual(table.tableColumns.map { $0.identifier.rawValue }, ["name", "path", "size", "date"])
+        XCTAssertEqual(table.tableColumns.map { $0.identifier.rawValue }, ["name", "path", "size", "created", "date"])
         XCTAssertTrue(table.allowsMultipleSelection)
         XCTAssertTrue(tableView.hasVerticalScroller)
         XCTAssertEqual(tableView.desiredHeight, 172)

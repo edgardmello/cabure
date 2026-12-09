@@ -52,6 +52,7 @@ typedef struct {
     uint64_t fileid;
     uint64_t size;
     int64_t mtime;
+    int64_t btime;
 } cabure_dirent;
 int sift_read_dir(int fd, void *scratch, size_t scratch_size, cabure_dirent *out, int out_cap);
 uint64_t sift_entry_hash(uint32_t parent, const uint8_t *name, size_t len, int case_sensitive);

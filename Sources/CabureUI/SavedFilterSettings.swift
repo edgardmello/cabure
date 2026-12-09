@@ -47,7 +47,6 @@ struct SavedFilterSettings: View {
         }
     }
 
-    private static let sortKeys: [SortKey] = [.relevance, .name, .modified, .size]
 
     private var extensionList: [String] {
         extensions.lowercased().split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" }).map {
@@ -157,7 +156,7 @@ struct SavedFilterSettings: View {
                 Section(L10n.text("settings.filters.order")) {
                     Picker(L10n.text("settings.filters.order"), selection: $sortKey) {
                         Text(L10n.text("settings.filters.currentOrder")).tag(nil as String?)
-                        ForEach(Self.sortKeys, id: \.rawValue) { key in
+                        ForEach(SortKey.allCases, id: \.rawValue) { key in
                             Text(L10n.text("sort." + key.rawValue)).tag(key.rawValue as String?)
                         }
                         if let sortKey, SortKey(rawValue: sortKey) == nil {

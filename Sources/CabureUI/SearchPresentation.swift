@@ -17,6 +17,10 @@ final class SearchPresentation {
     init(_ result: MultiSearchResult) { single = nil; multiple = result; submittedQuery = result.query; createdAt = result.createdAt }
     init(query: Query) { single = nil; multiple = nil; submittedQuery = query; createdAt = Date() }
     var query: Query { submittedQuery }
+    /// The order these rows were sorted in; nil when no index search produced them.
+    var sortOrder: (key: SortKey, ascending: Bool)? {
+        (single?.options ?? multiple?.results.first?.options)?.effectiveSort(for: query)
+    }
     private var fileCount: Int { supplementedRows?.count ?? single?.items.count ?? multiple?.items.count ?? 0 }
     var total: Int { (supplementedRows?.count ?? single?.total ?? multiple?.total ?? 0) + additionalItems.count }
     var sortedCount: Int { (supplementedRows?.count ?? single?.sortedCount ?? multiple?.sortedCount ?? 0) + additionalItems.count }
@@ -71,7 +75,8 @@ final class SearchPresentation {
                 let x = Array(a.title.utf8), y = Array(b.title.utf8)
                 let cmp = x.withUnsafeBufferPointer { a in y.withUnsafeBufferPointer { b in sift_name_compare(a.baseAddress, a.count, b.baseAddress, b.count) } }
                 if cmp != 0 { return ascending ? cmp < 0 : cmp > 0 }
-            case .modified, .relevance:
+            // Additional items only carry a modification date, so it stands in for the creation date too.
+            case .modified, .created, .relevance:
                 if sort == .relevance && a.relevance != b.relevance { return a.relevance > b.relevance }
                 if a.modified != b.modified { return ascending ? a.modified < b.modified : a.modified > b.modified }
             case .size: break
@@ -90,6 +95,9 @@ final class SearchPresentation {
                     return ascending ? cmp < 0 : cmp > 0
                 case .modified:
                     let time = row.source.store.modified(row.id)
+                    return ascending ? extra.modified < time : extra.modified > time
+                case .created:
+                    let time = row.source.store.created(row.id) ?? .distantPast
                     return ascending ? extra.modified < time : extra.modified > time
                 case .size: return ascending && row.source.store.size(row.id) > 0
                 case .relevance: return extra.relevance > fileScore(i)
@@ -140,6 +148,9 @@ final class SearchPresentation {
                     if cmp != 0 { return options.ascending ? cmp < 0 : cmp > 0 }
                 case .size:
                     let x = a.source.store.size(a.id), y = b.source.store.size(b.id)
+                    if x != y { return options.ascending ? x < y : x > y }
+                case .created:
+                    let x = a.source.store.btime[Int(a.id)], y = b.source.store.btime[Int(b.id)]
                     if x != y { return options.ascending ? x < y : x > y }
                 case .modified, .relevance:
                     let x = a.source.store.mtime[Int(a.id)], y = b.source.store.mtime[Int(b.id)]
