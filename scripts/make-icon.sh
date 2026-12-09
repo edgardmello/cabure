@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Renders Resources/icon-src/cabure-icon.svg into Resources/AppIcon.icns.
+# Renders Resources/icon-src/cabure-icon.svg into Resources/AppIcon.icns and
+# Resources/icon-src/cabure-menubar.svg into Resources/MenuBarIcon.pdf.
 # Needs rsvg-convert (brew install librsvg).
 set -euo pipefail
 
@@ -18,3 +19,6 @@ done
 
 iconutil -c icns "$ICONSET" -o "$ROOT/Resources/AppIcon.icns"
 echo "icon: $ROOT/Resources/AppIcon.icns"
+
+rsvg-convert -f pdf "$ROOT/Resources/icon-src/cabure-menubar.svg" -o "$ROOT/Resources/MenuBarIcon.pdf"
+echo "menu bar icon: $ROOT/Resources/MenuBarIcon.pdf"

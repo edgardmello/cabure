@@ -7,7 +7,8 @@ let bundleIdentifier = "com.edgardmello.local.cabure"
 let legacyBundleIdentifier = "com.oiloil.find"
 
 if CommandLine.arguments.contains("--verify-launch") {
-    let deadline = Date().addingTimeInterval(15)
+    // Launch reads the content index metadata before finishing, which takes over 15 s on a cold disk cache.
+    let deadline = Date().addingTimeInterval(60)
     while Date() < deadline {
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier)
         if running.contains(where: { $0.bundleURL?.path == installedPath && !$0.isTerminated && $0.isFinishedLaunching }) {

@@ -141,7 +141,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private func buildMenu(keyCode: UInt32, modifiers: UInt32) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = Theme.symbol("magnifyingglass", size: 16, weight: .regular); image.isTemplate = true
+        // The owl mark only exists in a built app; swift run and tests fall back to the system symbol.
+        let image = Bundle.main.image(forResource: "MenuBarIcon") ?? Theme.symbol("magnifyingglass", size: 16, weight: .regular)
+        image.isTemplate = true
         statusItem?.button?.image = image
         statusItem?.menu = makeMenu(keyCode: keyCode, modifiers: modifiers, hotKeyAvailable: hotKey != nil)
     }

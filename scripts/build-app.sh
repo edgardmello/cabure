@@ -31,6 +31,7 @@ fi
 if [[ -f "Resources/AppIcon.icns" ]]; then
     cp "Resources/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
 fi
+cp "Resources/MenuBarIcon.pdf" "$APP_PATH/Contents/Resources/MenuBarIcon.pdf"
 # Copy only resource bundles declared by the active package, including optional targets.
 swift package describe --type json | python3 -c '
 import json, pathlib, shutil, sys
