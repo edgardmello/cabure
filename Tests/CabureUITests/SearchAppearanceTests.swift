@@ -49,7 +49,7 @@ final class SearchAppearanceTests: XCTestCase {
                                                          context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
             header.mouseDown(with: event)
         }
-        XCTAssertEqual(clicked, [.name, .size, .modified])
+        XCTAssertEqual(clicked, [.name, .size, .created, .modified])
     }
 
     func testSortColumnRepeatsFlipDirection() {

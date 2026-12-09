@@ -17,6 +17,10 @@ final class SearchPresentation {
     init(_ result: MultiSearchResult) { single = nil; multiple = result; submittedQuery = result.query; createdAt = result.createdAt }
     init(query: Query) { single = nil; multiple = nil; submittedQuery = query; createdAt = Date() }
     var query: Query { submittedQuery }
+    /// The order these rows were sorted in; nil when no index search produced them.
+    var sortOrder: (key: SortKey, ascending: Bool)? {
+        (single?.options ?? multiple?.results.first?.options)?.effectiveSort(for: query)
+    }
     private var fileCount: Int { supplementedRows?.count ?? single?.items.count ?? multiple?.items.count ?? 0 }
     var total: Int { (supplementedRows?.count ?? single?.total ?? multiple?.total ?? 0) + additionalItems.count }
     var sortedCount: Int { (supplementedRows?.count ?? single?.sortedCount ?? multiple?.sortedCount ?? 0) + additionalItems.count }

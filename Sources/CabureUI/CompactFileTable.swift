@@ -7,18 +7,18 @@ enum CompactFileTable {
     static let inset: CGFloat = 16
     static let cardRadius: CGFloat = 12
     static let iconWidth: CGFloat = 44
-    static let keys = ["name", "path", "size", "date"]
+    static let keys = ["name", "path", "size", "created", "date"]
     // Path has no sort key: comparing full paths would rebuild every path during the sort.
-    static let sortKeys: [SortKey?] = [.name, nil, .size, .modified]
+    static let sortKeys: [SortKey?] = [.name, nil, .size, .created, .modified]
 
-    // Keep the path wider than the name and reserve room for size and date on narrow panels.
+    // Keep the path wider than the name and reserve room for size and both dates on narrow panels.
     static func widths(for width: CGFloat, proportions: [CGFloat]? = nil) -> [CGFloat] {
         let available = max(0, width - iconWidth)
         if let proportions { return proportions.map { $0 * available } }
-        let date = min(220, floor(available * 0.27))
-        let size = min(150, floor(available * 0.14))
-        let name = floor((available - date - size) * 0.42)
-        return [name, available - date - size - name, size, date]
+        let date = min(170, floor(available * 0.19))
+        let size = min(110, floor(available * 0.11))
+        let name = floor((available - 2 * date - size) * 0.42)
+        return [name, available - 2 * date - size - name, size, date, date]
     }
 
     static func date(_ date: Date) -> String {
@@ -32,7 +32,8 @@ enum CompactFileTable {
         return formatter
     }
 
-    private static let englishDate = formatter(locale: "en_US_POSIX", format: "dd MMM yyyy 'at' HH:mm")
+    // Short enough that both date columns fit a default-width window without truncating.
+    private static let englishDate = formatter(locale: "en_US_POSIX", format: "dd MMM yyyy HH:mm")
 }
 
 final class CompactFileHeader: NSTableHeaderView {

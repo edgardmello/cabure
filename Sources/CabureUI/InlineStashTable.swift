@@ -16,6 +16,7 @@ final class InlineStashTable: NSScrollView, NSTableViewDataSource, NSTableViewDe
         let url: URL
         let size: Int?
         let date: Date?
+        let created: Date?
     }
 
     private let table = StashTableView()
@@ -107,9 +108,9 @@ final class InlineStashTable: NSScrollView, NSTableViewDataSource, NSTableViewDe
             var resolved: [UUID: Metadata] = [:]
             for file in next {
                 guard let url = file.reachableURL() else { continue }
-                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .isDirectoryKey])
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .creationDateKey, .isDirectoryKey])
                 resolved[file.id] = Metadata(url: url, size: values?.isDirectory == true ? nil : values?.fileSize,
-                                             date: values?.contentModificationDate)
+                                             date: values?.contentModificationDate, created: values?.creationDate)
             }
             let snapshot = resolved
             DispatchQueue.main.async { [weak self] in
@@ -137,13 +138,14 @@ final class InlineStashTable: NSScrollView, NSTableViewDataSource, NSTableViewDe
         let url = details?.url ?? URL(fileURLWithPath: file.path)
         let label = NSTextField(labelWithString: "")
         let key = column.identifier.rawValue
-        label.font = key == "size" || key == "date" ? .monospacedSystemFont(ofSize: 11, weight: .regular)
+        label.font = ["size", "created", "date"].contains(key) ? .monospacedSystemFont(ofSize: 11, weight: .regular)
             : .systemFont(ofSize: key == "name" ? 12 : 11)
         label.lineBreakMode = .byTruncatingMiddle
         switch column.identifier.rawValue {
         case "path": label.stringValue = Presentation.abbreviate(path: url.deletingLastPathComponent().path, home: NSHomeDirectory())
         case "size": label.stringValue = details?.size.map { Presentation.sizeText(UInt64(max(0, $0))) } ?? "—"
         case "date": label.stringValue = details?.date.map { CompactFileTable.date($0) } ?? "—"
+        case "created": label.stringValue = details?.created.map { CompactFileTable.date($0) } ?? "—"
         default:
             label.stringValue = !loading && details == nil ? L10n.text("stash.unavailable", url.lastPathComponent) : url.lastPathComponent
         }

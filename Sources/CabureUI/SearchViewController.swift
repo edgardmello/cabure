@@ -1046,7 +1046,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         var options = filters.options
         if !snapshot { options.pinyin = UserDefaults.standard.bool(forKey: "pinyinEnabled") }
         let query = editingQuery(store: store)
-        results.sortOrder = options.effectiveSort(for: query)
         let minimum = max(1, min(5, preferences.integer(forKey: "minimumSearchLength")))
         let count = searchField.text.trimmingCharacters(in: .whitespacesAndNewlines).count
         if !snapshot && count > 0 && count < minimum {

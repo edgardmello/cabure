@@ -15,7 +15,7 @@ final class SupplementarySearchTests: XCTestCase {
         let parent = NSHomeDirectory() + "/Desktop/截图/" + String(repeating: "很长的文件夹/", count: 12)
         let cell = ResultCell(frame: NSRect(x: 0, y: 0, width: 760, height: 50)), icons = IconProvider()
         func item(_ detail: SupplementaryHit?) -> ResultItem {
-            ResultItem(detail: detail, id: 1, source: source, name: "发票.png", parentPath: parent, path: parent + "/发票.png", size: 100, modified: Date(), flags: 0, kind: 4)
+            ResultItem(detail: detail, id: 1, source: source, name: "发票.png", parentPath: parent, path: parent + "/发票.png", size: 100, modified: Date(), created: nil, flags: 0, kind: 4)
         }
         for reason in ["图中文字：…开具发票的日期…", "图中有：猫", "Text in image: …Invoice date…", "Contains: cat"] {
             cell.configure(item(.init(sourceID: "startup", entryID: 1, detail: reason, highlights: [NSRange(location: 0, length: 2)])), query: .parse("发票"), icons: icons)
@@ -46,7 +46,7 @@ final class SupplementarySearchTests: XCTestCase {
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: file)
         let source = SearchSource(id: "startup", displayName: "", isOnline: true, store: store())
         func item(_ thumbnail: Bool) -> ResultItem {
-            ResultItem(detail: thumbnail ? .init(sourceID: "startup", entryID: 1, detail: "Generated text", thumbnail: true) : nil, id: 1, source: source, name: "wide.png", parentPath: dir.path, path: file.path, size: 100, modified: Date(timeIntervalSince1970: 1), flags: 0, kind: 4)
+            ResultItem(detail: thumbnail ? .init(sourceID: "startup", entryID: 1, detail: "Generated text", thumbnail: true) : nil, id: 1, source: source, name: "wide.png", parentPath: dir.path, path: file.path, size: 100, modified: Date(timeIntervalSince1970: 1), created: nil, flags: 0, kind: 4)
         }
         let cell = ResultCell(frame: NSRect(x: 0, y: 0, width: 760, height: 50)), icons = IconProvider()
         cell.configure(item(true), query: .parse("text"), icons: icons)

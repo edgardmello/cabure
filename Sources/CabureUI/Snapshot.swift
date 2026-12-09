@@ -26,8 +26,7 @@ enum Snapshot {
         let filter = values["--filter"] ?? "all"
         guard let kind = (FilterBar.names + ["additional"]).firstIndex(of: filter) else { throw SnapshotError.failed("Invalid filter: \(filter)") }
         let sort = values["--sort"] ?? "relevance"
-        let sorts: [String: SortKey] = ["relevance": .relevance, "name": .name, "modified": .modified, "size": .size]
-        guard let key = sorts[sort], let selection = Int(values["--select"] ?? "0"), selection >= 0 else { throw SnapshotError.failed("Invalid sort or selected row") }
+        guard let key = SortKey(rawValue: sort), let selection = Int(values["--select"] ?? "0"), selection >= 0 else { throw SnapshotError.failed("Invalid sort or selected row") }
         var store: IndexStore?
         if filter != "additional" && !["search-bar", "indexing", "welcome", "settings", "menu"].contains(state) || (state == "settings" && values["--db"] != nil) {
             let fallback = AppIdentity.cachesDirectory.appendingPathComponent("cli-index." + AppIdentity.indexExtension).path

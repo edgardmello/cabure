@@ -7,7 +7,7 @@ struct ResultItem {
     let id: UInt32
     let source: SearchSource
     let name: String, parentPath: String, path: String
-    let size: UInt64, modified: Date, flags: UInt8, kind: UInt8
+    let size: UInt64, modified: Date, created: Date?, flags: UInt8, kind: UInt8
 }
 
 private final class ResultRow: NSTableRowView {
@@ -30,6 +30,8 @@ final class ResultCell: NSTableCellView {
     private let detailLabel = Theme.label(11.5, .regular, .secondaryLabelColor)
     private let pathLabel = Theme.label(11.5, .regular, .secondaryLabelColor)
     private let dateLabel = Theme.label(11.5, .regular, .secondaryLabelColor)
+    // Only the compact table has room for the creation date.
+    private let createdLabel = Theme.label(11, .regular, .labelColor)
     private let sizeLabel = Theme.label(11.5, .regular, .tertiaryLabelColor)
     var compact = false {
         didSet { if compact != oldValue { applyStyle() } }
@@ -47,23 +49,25 @@ final class ResultCell: NSTableCellView {
         icon.wantsLayer = true
         dateLabel.alignment = .right; sizeLabel.alignment = .right
         sizeLabel.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
-        [icon, nameLabel, detailLabel, pathLabel, dateLabel, sizeLabel].forEach(addSubview)
+        [icon, nameLabel, detailLabel, pathLabel, dateLabel, createdLabel, sizeLabel].forEach(addSubview)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override func layout() {
         super.layout()
         if compact {
             dateLabel.isHidden = false
+            createdLabel.isHidden = false
             sizeLabel.isHidden = false
             icon.frame = NSRect(x: 14, y: 4, width: 16, height: 16)
             var x = CompactFileTable.iconWidth
-            for (label, width) in zip([nameLabel, pathLabel, sizeLabel, dateLabel], CompactFileTable.widths(for: bounds.width, proportions: columnProportions)) {
+            for (label, width) in zip([nameLabel, pathLabel, sizeLabel, createdLabel, dateLabel], CompactFileTable.widths(for: bounds.width, proportions: columnProportions)) {
                 label.frame = NSRect(x: x + 6, y: 4, width: max(0, width - 12), height: 16 * textScale)
                 x += width
             }
             return
         }
         icon.frame = NSRect(x: 26, y: 9, width: 32, height: 32)
+        createdLabel.isHidden = true
         // Keep names readable in the narrower list beside the inspector.
         let showsMetadata = bounds.width >= 560 * textScale
         dateLabel.isHidden = !showsMetadata
@@ -111,6 +115,7 @@ final class ResultCell: NSTableCellView {
         detailLabel.font = .systemFont(ofSize: 11.5 * textScale)
         pathLabel.font = .systemFont(ofSize: (compact ? 11 : 11.5) * textScale)
         dateLabel.font = compact ? .monospacedSystemFont(ofSize: 11 * textScale, weight: .regular) : .systemFont(ofSize: 11.5 * textScale)
+        createdLabel.font = .monospacedSystemFont(ofSize: 11 * textScale, weight: .regular)
         sizeLabel.font = compact ? .monospacedSystemFont(ofSize: 11 * textScale, weight: .regular) : .monospacedDigitSystemFont(ofSize: 11.5 * textScale, weight: .regular)
         dateLabel.alignment = compact ? .left : .right
         sizeLabel.alignment = dateLabel.alignment
@@ -143,6 +148,7 @@ final class ResultCell: NSTableCellView {
             detailLabel.attributedStringValue = text
         }
         dateLabel.stringValue = compact ? CompactFileTable.date(item.modified) : Presentation.dateText(item.modified, now: Date(), calendar: .current)
+        createdLabel.stringValue = item.created.map(CompactFileTable.date) ?? "—"
         sizeLabel.stringValue = item.kind == 2 ? L10n.text("meta.app") : item.flags & SiftFlag.dir != 0 && item.flags & SiftFlag.package == 0 ? L10n.text("meta.folder") : Presentation.sizeText(item.size)
         toolTip = item.detail.map { "\(item.path)\n\n\($0.presentation.text)" } ?? item.path
         icon.image = icons.icon(name: item.name, path: item.path, flags: item.flags, kind: item.kind, resolveFileIcon: item.source.isOnline) { [weak self] image in
@@ -172,6 +178,7 @@ final class ResultCell: NSTableCellView {
         detailLabel.isHidden = true; detailLabel.stringValue = ""
         pathLabel.attributedStringValue = highlighted(item.detail, font: pathLabel.font!, color: .secondaryLabelColor)
         dateLabel.stringValue = compact ? CompactFileTable.date(item.modified) : Presentation.dateText(item.modified, now: Date(), calendar: .current)
+        createdLabel.stringValue = "—"
         sizeLabel.stringValue = item.location; sizeLabel.lineBreakMode = .byTruncatingMiddle
         icon.image = item.icon; toolTip = item.location + "\n" + item.detail; needsLayout = true
     }
@@ -254,10 +261,6 @@ final class ResultsView: FlippedView, NSTableViewDataSource, NSTableViewDelegate
     }
     var onFinishColumnResize: (() -> Void)?
     var onSortColumn: ((SortKey) -> Void)?
-    var sortOrder: (key: SortKey, ascending: Bool)? {
-        get { compactHeader.sortOrder }
-        set { compactHeader.sortOrder = newValue }
-    }
 
     private var textScale: CGFloat = 1
 
@@ -320,7 +323,7 @@ final class ResultsView: FlippedView, NSTableViewDataSource, NSTableViewDelegate
     private var focusRow: Int?, extensionAnchor: Int?
     private var scrolling: Bool { liveScrolling || wheelScrolling || momentumScrolling }
     let icons = IconProvider()
-    var result: SearchPresentation?
+    var result: SearchPresentation? { didSet { compactHeader.sortOrder = result?.sortOrder } }
     var currentSource: ((String) -> SearchSource?)?
     var onPointerSelection: (() -> Void)?
     var onOpen: (() -> Void)?
@@ -521,7 +524,7 @@ final class ResultsView: FlippedView, NSTableViewDataSource, NSTableViewDelegate
             guard Int(id) < store.count, store.isLive(id) else { return nil }
             let name = store.name(id), parent = store.parentPath(id)
             return ResultItem(detail: result.detail(at: row), id: id, source: source, name: name, parentPath: parent, path: parent == "/" ? "/" + name : parent + "/" + name,
-                              size: store.size(id), modified: store.modified(id), flags: store.flags[Int(id)], kind: store.kind[Int(id)])
+                              size: store.size(id), modified: store.modified(id), created: store.created(id), flags: store.flags[Int(id)], kind: store.kind[Int(id)])
         }
     }
     var selectedItem: ResultItem? { item(at: selectedRow) }

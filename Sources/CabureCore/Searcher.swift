@@ -1,7 +1,8 @@
 import Foundation
 import CCabure
 
-public enum SortKey: String { case relevance, name, modified, created, size }
+/// Declaration order is the order menus list the keys in.
+public enum SortKey: String, CaseIterable { case relevance, name, modified, created, size }
 public struct SearchOptions {
     public var sort: SortKey = .relevance
     public var ascending: Bool = false
