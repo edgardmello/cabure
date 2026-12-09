@@ -20,8 +20,15 @@ enum SearchHistory {
     static func record(_ search: QuickFilter, in preferences: UserDefaults) {
         guard isEnabled(in: preferences), worthKeeping(search) else { return }
         let older = load(from: preferences).filter { !$0.sameSearch(as: search) }
-        guard let data = try? JSONEncoder().encode(Array(([search] + older).prefix(limit))) else { return }
-        preferences.set(data, forKey: storageKey)
+        save(Array(([search] + older).prefix(limit)), to: preferences)
+    }
+
+    static func remove(_ search: QuickFilter, in preferences: UserDefaults) {
+        save(load(from: preferences).filter { !$0.sameSearch(as: search) }, to: preferences)
+    }
+
+    private static func save(_ entries: [QuickFilter], to preferences: UserDefaults) {
+        if let data = try? JSONEncoder().encode(entries) { preferences.set(data, forKey: storageKey) }
     }
 
     private static func worthKeeping(_ search: QuickFilter) -> Bool {

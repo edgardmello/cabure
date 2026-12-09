@@ -82,6 +82,40 @@ final class SearchHistoryTests: XCTestCase {
         XCTAssertNil(controller.filters.options.kind)
     }
 
+    func testSavedMenuListsRecentSearchesAndHidesThoseAlreadyFavorited() throws {
+        _ = NSApplication.shared
+        let (preferences, cleanup) = try defaults(); defer { cleanup() }
+        for index in 0..<12 { SearchHistory.record(search("q\(index)"), in: preferences) }
+        var favorite = search("q11")
+        favorite.name = "Favorite"
+        QuickFilter.save([favorite], to: preferences)
+        let controller = SearchViewController(snapshot: true, preferences: preferences)
+        _ = controller.view
+        let menu = try XCTUnwrap(controller.filters.savedMenu?())
+        let header = try XCTUnwrap(menu.items.firstIndex { $0.title == L10n.text("history.title") })
+        let inline = menu.items[(header + 1)...].prefix { $0.submenu == nil && !$0.isSeparatorItem }.map(\.title)
+        XCTAssertEqual(inline, (1...10).reversed().map { "q\($0)" })
+        func submenu(_ key: String) throws -> NSMenu { try XCTUnwrap(menu.items.first { $0.title == L10n.text(key) }?.submenu) }
+        XCTAssertEqual(try submenu("history.more").items.map(\.title), ["q0"])
+        XCTAssertEqual(try submenu("history.saveFavorite").items.count, 11)
+
+        let restore = try XCTUnwrap(menu.items.first { $0.title == "q5" })
+        NSApp.sendAction(try XCTUnwrap(restore.action), to: restore.target, from: restore)
+        XCTAssertEqual(controller.searchField.text, "q5")
+
+        let forget = try XCTUnwrap(try submenu("history.remove").items.first { $0.title == "q5" })
+        NSApp.sendAction(try XCTUnwrap(forget.action), to: forget.target, from: forget)
+        XCTAssertFalse(SearchHistory.load(from: preferences).contains { $0.query == "q5" })
+
+        let save = try XCTUnwrap(menu.items.first { $0.title == L10n.text("quickFilter.save") })
+        XCTAssertEqual(save.keyEquivalent, "s")
+        XCTAssertEqual(save.keyEquivalentModifierMask, .command)
+    }
+
+    func testDefaultPanelShortcutsAreAllDistinct() {
+        XCTAssertEqual(Set(StashShortcut.allCases.map(\.defaultChord)).count, StashShortcut.allCases.count)
+    }
+
     func testFiltersSavedBeforeTheModeFieldStillDecode() throws {
         let legacy = #"[{"name":"Old","query":"invoice","hiddenOnly":false}]"#
         let filters = try JSONDecoder().decode([QuickFilter].self, from: Data(legacy.utf8))

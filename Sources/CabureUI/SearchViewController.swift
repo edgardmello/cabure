@@ -583,6 +583,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     private func makeQuickFilterMenu() -> NSMenu {
         let menu = NSMenu()
         let saved = QuickFilter.load(from: preferences)
+        addRecentSearches(to: menu, hiding: saved)
         let remove = NSMenu()
         let refine = NSMenu()
         if !saved.isEmpty { menu.addItem(.sectionHeader(title: L10n.text("quickFilter.restore"))) }
@@ -616,11 +617,54 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         if !library.isEmpty { menu.addItem(.separator()) }
         let save = menu.addItem(withTitle: L10n.text("quickFilter.save"), action: #selector(saveQuickFilter), keyEquivalent: "")
         save.target = self
+        StashShortcut.saveSearch.chord(in: preferences).apply(to: save)
         if !saved.isEmpty {
             let item = menu.addItem(withTitle: L10n.text("quickFilter.remove"), action: nil, keyEquivalent: "")
             item.submenu = remove
         }
         return menu
+    }
+
+    private static let inlineRecentSearches = 10
+
+    /// Recent searches come first; one already saved as a favorite shows only there.
+    private func addRecentSearches(to menu: NSMenu, hiding favorites: [QuickFilter]) {
+        let recent = SearchHistory.load(from: preferences).filter { entry in !favorites.contains { $0.sameSearch(as: entry) } }
+        guard !recent.isEmpty else { return }
+        menu.addItem(.sectionHeader(title: L10n.text("history.title")))
+        let more = NSMenu(), favorite = NSMenu(), forget = NSMenu()
+        for (index, search) in recent.enumerated() {
+            (index < Self.inlineRecentSearches ? menu : more).addItem(recentItem(search, action: #selector(restoreRecentSearch(_:))))
+            favorite.addItem(recentItem(search, action: #selector(saveRecentSearch(_:))))
+            forget.addItem(recentItem(search, action: #selector(forgetRecentSearch(_:))))
+        }
+        for (title, submenu) in [("history.more", more), ("history.saveFavorite", favorite), ("history.remove", forget)]
+            where !submenu.items.isEmpty {
+            menu.addItem(withTitle: L10n.text(title), action: nil, keyEquivalent: "").submenu = submenu
+        }
+        menu.addItem(.separator())
+    }
+
+    private func recentItem(_ search: QuickFilter, action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: search.name, action: action, keyEquivalent: "")
+        item.target = self
+        item.representedObject = search
+        return item
+    }
+
+    @objc private func restoreRecentSearch(_ item: NSMenuItem) {
+        guard let search = item.representedObject as? QuickFilter else { return }
+        applyFilter(search, restoreQuery: true)
+    }
+
+    @objc private func saveRecentSearch(_ item: NSMenuItem) {
+        guard let search = item.representedObject as? QuickFilter else { return }
+        saveSearch(search)
+    }
+
+    @objc private func forgetRecentSearch(_ item: NSMenuItem) {
+        guard let search = item.representedObject as? QuickFilter else { return }
+        SearchHistory.remove(search, in: preferences)
     }
 
     @objc private func toggleFuzzyNames() {
@@ -693,6 +737,11 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     }
 
     @objc private func saveQuickFilter() {
+        saveSearch(currentSearch(named: searchField.text.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+
+    /// Asks for a name, suggesting the one the search already has, and keeps it with the saved searches.
+    private func saveSearch(_ search: QuickFilter) {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.view.window?.isVisible == true else { return }
             self.rememberFocus()
@@ -703,6 +752,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             alert.addButton(withTitle: L10n.text("quickFilter.saveButton"))
             alert.addButton(withTitle: L10n.text("quickFilter.cancel"))
             let name = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+            name.stringValue = search.name
             name.placeholderString = L10n.text("quickFilter.name")
             name.setAccessibilityLabel(L10n.text("quickFilter.name"))
             alert.accessoryView = name
@@ -710,7 +760,8 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { return }
-            let filter = self.currentSearch(named: title)
+            var filter = search
+            filter.name = title
             var saved = QuickFilter.load(from: self.preferences)
             if let index = saved.firstIndex(where: { $0.name.caseInsensitiveCompare(title) == .orderedSame }) { saved[index] = filter }
             else { saved.append(filter) }
@@ -1567,6 +1618,8 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         case .duplicate: duplicateSelectedFiles()
         case .switchFocus: switchFocus()
         case .editSearch: editSearch(selectAll: true)
+        case .savedSearches: filters.popUp(.saved, from: searchField)
+        case .saveSearch: saveQuickFilter()
         case .copyTo: transferSelectedFiles(move: false)
         case .moveTo: transferSelectedFiles(move: true)
         default:
