@@ -76,6 +76,8 @@ These are the defaults. Most can be changed in Settings; text size, Space, the s
 | <kbd>⌘</kbd><kbd>W</kbd> | Hide the panel |
 | <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
 | <kbd>⌘</kbd><kbd>K</kbd> | Actions menu |
+| <kbd>⌘</kbd><kbd>E</kbd> | Saved and recent searches |
+| <kbd>⌘</kbd><kbd>S</kbd> | Save the current search |
 | <kbd>⌘</kbd><kbd>,</kbd> | Settings |
 | <kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>-</kbd> / <kbd>⌘</kbd><kbd>0</kbd> | Larger, smaller or default text size |
 
@@ -159,6 +161,7 @@ To uninstall, run `scripts/uninstall.sh`.
 
 - File-name search reads names, sizes and modification dates. Content search reads documents and images on your Mac and keeps the results there. AI topic search reads locally saved titles and conversation text from Claude Code, Codex and WorkBuddy, without uploading them.
 - The index stays on your Mac in `~/Library/Application Support/Cabure Local/` (`Cabure/` for release builds).
+- Search history (searches whose results you opened, revealed, copied or dragged) is kept in the app's preferences on your Mac. Turn it off or clear it under Settings › Saved Filters › Recent Searches.
 - The app makes no network requests of its own: there is no update check or license verification.
 
 ## Current limits

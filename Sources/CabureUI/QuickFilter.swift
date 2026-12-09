@@ -32,6 +32,8 @@ struct QuickFilter: Codable, Equatable {
     var append: String? = nil
     var match: Match? = nil
     var expiresAfter: Int? = nil
+    /// Searched only the additional source (AI Topics) instead of files.
+    var additionalOnly: Bool? = nil
     static let expiryKey = "savedFilterExpiry"
 
     enum Match: String, Codable, CaseIterable {
@@ -118,6 +120,13 @@ extension QuickFilter {
     }
 
     var linkID: String { presetID ?? name }
+
+    /// Whether both describe the same search, whatever they are called.
+    func sameSearch(as other: QuickFilter) -> Bool {
+        var renamed = other
+        renamed.name = name
+        return renamed == self
+    }
 
     /// Library filters add their fields to whatever is typed; saved quick filters replace the typed query.
     var refinesQuery: Bool { group != nil || prepend != nil || append != nil || match != nil || expiresAfter != nil }

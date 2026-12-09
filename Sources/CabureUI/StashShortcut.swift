@@ -10,7 +10,7 @@ enum StashShortcut: String, CaseIterable {
     case extendDown, first, last, pageUp, pageDown
     case nextFilter, previousFilter, home, end, escape
     case copyTo, moveTo, terminal, duplicate
-    case switchFocus, editSearch
+    case switchFocus, editSearch, savedSearches, saveSearch
 
     case category1, category2, category3, category4, category5, category6, category7, category8, category9
 
@@ -70,6 +70,8 @@ enum StashShortcut: String, CaseIterable {
         case .duplicate: return Chord(keyCode: UInt32(kVK_ANSI_D), modifiers: UInt32(cmdKey))
         case .switchFocus: return Chord(keyCode: UInt32(kVK_Tab), modifiers: UInt32(0))
         case .editSearch: return Chord(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(cmdKey))
+        case .savedSearches: return Chord(keyCode: UInt32(kVK_ANSI_E), modifiers: UInt32(cmdKey))
+        case .saveSearch: return Chord(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey))
         case .category1, .category2, .category3, .category4, .category5, .category6, .category7, .category8, .category9:
             return Chord(keyCode: FileScript.shortcutKeys[slot], modifiers: UInt32(cmdKey))
         case .quick1, .quick2, .quick3, .quick4, .quick5, .quick6, .quick7, .quick8, .quick9:
@@ -117,6 +119,8 @@ enum StashShortcut: String, CaseIterable {
         case .duplicate: return L10n.text("ctx.duplicate")
         case .switchFocus: return L10n.text("shortcut.switchFocus")
         case .editSearch: return L10n.text("shortcut.editSearch")
+        case .savedSearches: return L10n.text("shortcut.savedSearches")
+        case .saveSearch: return L10n.text("shortcut.saveSearch")
         case .category1, .category2, .category3, .category4, .category5, .category6, .category7, .category8, .category9:
             return L10n.text("shortcut.category", String(slot + 1))
         case .quick1, .quick2, .quick3, .quick4, .quick5, .quick6, .quick7, .quick8, .quick9:
