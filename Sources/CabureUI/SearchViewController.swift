@@ -77,7 +77,8 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     private var spaceOpensQuickLook: Bool { browsingResults && previewWithSpace && !inlinePreviewVisible }
     private func setBrowsing(_ browsing: Bool) {
         browsingResults = browsing
-        if !browsing { inlinePreview.leaveFolderFiles() }
+        // The floating preview belongs to browsing the results: leaving them, by any route, closes it. The side preview stays.
+        if !browsing { inlinePreview.leaveFolderFiles(); quickLook.close() }
         footer.spacePreview = spaceOpensQuickLook
     }
     var manager: IndexManager?
@@ -1700,9 +1701,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         if view.window?.firstResponder === results { editSearch(selectAll: false) }
         else if (results.result?.count ?? 0) > 0 { focusPreviewResults() }
     }
-    /// The floating preview belongs to browsing the results, so going back to the field closes it; the side preview stays.
     private func editSearch(selectAll: Bool) {
-        quickLook.close()
         if selectAll { searchField.focus(selectAll: true) } else { searchField.restoreEditing(selection: resultsEditingSelection) }
         setBrowsing(false)
     }
@@ -1722,7 +1721,6 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         // An empty character string can be the first key of a dead-key sequence.
         if let first = characters.unicodeScalars.first,
            CharacterSet.controlCharacters.contains(first) || (0xf700...0xf8ff).contains(first.value) { return false }
-        quickLook.close()
         searchField.restoreEditing(selection: resultsEditingSelection)
         guard searchField.input.currentEditor() === searchField.editor else { return false }
         searchField.editor.edit(with: event)

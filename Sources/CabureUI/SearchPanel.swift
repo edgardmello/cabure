@@ -258,13 +258,15 @@ final class SearchPanel: NSPanel {
         AppLog.logger.info("panel hide source=\(source.rawValue, privacy: .public)")
         animationGeneration += 1; let token = animationGeneration
         hiding = true; fade?.stop(); searchController.results.cancelPress()
+        // Closed now rather than when the fade ends: a show() that interrupts the fade never reaches that point.
+        searchController.quickLook.close()
         if let layer = contentView?.layer {
             let target = CATransform3DMakeScale(Theme.Motion.panelOutScale, Theme.Motion.panelOutScale, 1)
             Theme.Motion.animate(layer, "transform", to: NSValue(caTransform3D: Theme.Motion.reduced ? CATransform3DIdentity : target), using: Theme.Motion.reduced ? nil : Theme.Motion.basic(Theme.Motion.panelOut, .easeIn))
         }
         fade = WindowFade(window: self, target: 0, duration: Theme.Motion.reduced ? Theme.Motion.reducedFade : Theme.Motion.panelOut, curve: .easeIn) { [weak self] in
             guard let self, self.hiding, self.animationGeneration == token else { return }
-            self.orderOut(nil); self.searchController.quickLook.close(); self.hiding = false
+            self.orderOut(nil); self.hiding = false
         }
         fade?.start()
     }

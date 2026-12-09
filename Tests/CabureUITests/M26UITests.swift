@@ -284,6 +284,24 @@ extension M26UITests {
         XCTAssertEqual(controller.searchField.text, "rowx")
     }
 
+    func testFocusingTheFieldAnyWayClosesTheFloatingPreview() throws {
+        let (root, store, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
+        let panel = SearchPanel(snapshot: true)
+        defer { panel.searchController.quickLook.close(); panel.close() }
+        let controller = panel.searchController
+        try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
+        panel.makeKeyAndOrderFront(nil)
+        XCTAssertTrue(controller.handleKey(key(48, characters: "\t")))
+        XCTAssertTrue(controller.handleKey(key(16, characters: "y", flags: .command)))
+        XCTAssertTrue(controller.quickLook.isVisible)
+        // What a click in the field does: it becomes first responder without any shortcut.
+        controller.searchField.focus()
+        XCTAssertFalse(controller.quickLook.isVisible)
+        controller.searchField.editor.selectedRange = NSRange(location: 3, length: 0)
+        controller.searchField.editor.keyDown(with: key(49, characters: " "))
+        XCTAssertEqual(controller.searchField.text, "row ", "Space types a space once the preview is gone")
+    }
+
     func testTypeFiltersMovedOffTab() {
         XCTAssertEqual(StashShortcut.switchFocus.defaultChord, .init(keyCode: UInt32(kVK_Tab), modifiers: 0))
         XCTAssertEqual(StashShortcut.nextFilter.defaultChord, .init(keyCode: UInt32(kVK_ANSI_RightBracket), modifiers: UInt32(cmdKey)))
