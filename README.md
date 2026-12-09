@@ -63,18 +63,69 @@ Media filters use the displayed dimensions after applying rotation metadata. Com
 
 ## Keyboard
 
+These are the defaults. Most can be changed in Settings; text size, Space, the side preview arrows and the tile keys are fixed.
+
+**Search panel**
+
 | Key | Action |
 | --- | --- |
-| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd> | Open search (configurable in Settings) |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd> | Open search (the global shortcut) |
+| <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> | Move between the search field and the results |
+| <kbd>⌘</kbd><kbd>L</kbd> | Back to the search field with the query selected |
+| <kbd>Esc</kbd> | Close the preview or the syntax reference; twice quickly hides the panel |
+| <kbd>⌘</kbd><kbd>W</kbd> | Hide the panel |
+| <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
+| <kbd>⌘</kbd><kbd>K</kbd> | Actions menu |
+| <kbd>⌘</kbd><kbd>,</kbd> | Settings |
+| <kbd>⌘</kbd><kbd>+</kbd> / <kbd>⌘</kbd><kbd>-</kbd> / <kbd>⌘</kbd><kbd>0</kbd> | Larger, smaller or default text size |
+
+**Results**
+
+| Key | Action |
+| --- | --- |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Previous or next result (<kbd>⌃</kbd><kbd>P</kbd> / <kbd>⌃</kbd><kbd>N</kbd> too with "Use ⌃N and ⌃P to Navigate Results" on in Settings) |
+| <kbd>⇧</kbd><kbd>↑</kbd> / <kbd>⇧</kbd><kbd>↓</kbd> | Extend the selection |
+| <kbd>⌘</kbd><kbd>↑</kbd> / <kbd>⌘</kbd><kbd>↓</kbd>, <kbd>Home</kbd> / <kbd>End</kbd> | First or last result |
+| <kbd>Page</kbd><kbd>Up</kbd> / <kbd>Page</kbd><kbd>Down</kbd> | Previous or next page |
+| <kbd>⌘</kbd><kbd>A</kbd> | Select all results while browsing them |
 | <kbd>Return</kbd> | Open |
 | <kbd>⌘</kbd><kbd>Return</kbd> | Show in Finder |
-| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Quick Look (Space after selecting a result) |
 | <kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | Copy path, copy name |
+| <kbd>⌘</kbd><kbd>D</kbd> | Duplicate |
+| <kbd>⌃</kbd><kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd> | Copy or move files to… |
+| <kbd>⌃</kbd><kbd>⌘</kbd><kbd>T</kbd> | Open in Terminal |
 | <kbd>⌘</kbd><kbd>⌫</kbd> | Move to Trash |
-| <kbd>Tab</kbd> / <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd> | Switch kind |
-| <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
+
+**Preview**
+
+| Key | Action |
+| --- | --- |
+| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Preview (Space once you are browsing the results, with "Preview with Space" on in Settings) |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd> | Side preview |
+| <kbd>→</kbd> / <kbd>←</kbd> | Enter or leave a folder's files in the side preview |
+
+**Filters and scripts**
+
+| Key | Action |
+| --- | --- |
+| <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd>, <kbd>⌘</kbd><kbd>[</kbd> / <kbd>⌘</kbd><kbd>]</kbd> | Switch kind |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>1</kbd>…<kbd>9</kbd> | Apply a saved quick filter |
+| <kbd>⌥</kbd> + letter / <kbd>⇧</kbd><kbd>⌥</kbd> + letter | Pick a "Search only" / "Search inside" tile in the window layout |
+| <kbd>⌃</kbd><kbd>⇧</kbd><kbd>1</kbd>…<kbd>9</kbd> | Run a file script |
+
+**File Stash**
+
+| Key | Action |
+| --- | --- |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>S</kbd> | Add the selection to the stash |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> | Show or hide the stash |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>⌫</kbd> | Remove the selected items from the stash |
+| <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>⌫</kbd> | Clear the stash |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd> | Paste the files in the previous app |
 
 You can also drag results into other apps. Select several results with ⇧-click, ⌘-click, ⇧↑ / ⇧↓, or ⌘A while browsing results, then drag them into a Finder folder to move them all at once (hold ⌥ to copy instead). Open, Show in Finder, Copy Path and Move to Trash act on the whole selection.
+
+While a preview is open the keyboard stays on the results, even after you click the preview: the arrows change the file being previewed, and Space, ⌘Y or Esc close it. Tab, ⌘L or typing a letter go back to the search field and close the floating preview; the side preview stays open.
 
 
 ## Build and install

@@ -1,5 +1,6 @@
 import AppKit
-import QuartzCore
+import AVKit
+import Quartz
 
 final class PanelSurface: FlippedView {
     private let effect = NSVisualEffectView()
@@ -257,13 +258,15 @@ final class SearchPanel: NSPanel {
         AppLog.logger.info("panel hide source=\(source.rawValue, privacy: .public)")
         animationGeneration += 1; let token = animationGeneration
         hiding = true; fade?.stop(); searchController.results.cancelPress()
+        // Closed now rather than when the fade ends: a show() that interrupts the fade never reaches that point.
+        searchController.quickLook.close()
         if let layer = contentView?.layer {
             let target = CATransform3DMakeScale(Theme.Motion.panelOutScale, Theme.Motion.panelOutScale, 1)
             Theme.Motion.animate(layer, "transform", to: NSValue(caTransform3D: Theme.Motion.reduced ? CATransform3DIdentity : target), using: Theme.Motion.reduced ? nil : Theme.Motion.basic(Theme.Motion.panelOut, .easeIn))
         }
         fade = WindowFade(window: self, target: 0, duration: Theme.Motion.reduced ? Theme.Motion.reducedFade : Theme.Motion.panelOut, curve: .easeIn) { [weak self] in
             guard let self, self.hiding, self.animationGeneration == token else { return }
-            self.orderOut(nil); self.searchController.quickLook.close(); self.hiding = false
+            self.orderOut(nil); self.hiding = false
         }
         fade?.start()
     }
@@ -274,5 +277,11 @@ final class SearchPanel: NSPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if searchController.handleKey(event) { return true }
         return super.performKeyEquivalent(with: event)
+    }
+    /// A click inside the side preview would otherwise hand it the keyboard, and keys would stop reaching the results.
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        if let view = responder as? NSView,
+           sequence(first: view, next: \.superview).contains(where: { $0 is QLPreviewView || $0 is AVPlayerView }) { return false }
+        return super.makeFirstResponder(responder)
     }
 }
