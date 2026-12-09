@@ -1441,6 +1441,11 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         } else if event.keyCode == 76, chord.modifiers == StashShortcut.reveal.defaultChord.modifiers,
                   StashShortcut.reveal.chord(in: preferences) == StashShortcut.reveal.defaultChord {
             action = .reveal
+        } else if shortcut == nil, chord.modifiers & HotKey.carbonModifiers(.shift) != 0,
+                  panelShortcuts[StashShortcut.Chord(keyCode: chord.keyCode,
+                                                     modifiers: chord.modifiers & ~HotKey.carbonModifiers(.shift))] == .switchFocus {
+            // ⇧ plus the switch key goes the other way, which between two places is the same move.
+            action = .switchFocus
         } else {
             action = shortcut
         }
@@ -1547,6 +1552,8 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         case .previousFilter: filters.cycle(-1)
         case .terminal: openSelectedInTerminal()
         case .duplicate: duplicateSelectedFiles()
+        case .switchFocus: switchFocus()
+        case .editSearch: editSearch(selectAll: true)
         case .copyTo: transferSelectedFiles(move: false)
         case .moveTo: transferSelectedFiles(move: true)
         default:
@@ -1688,6 +1695,17 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     private func previewSelected() {
         if quickLook.isVisible { quickLook.close() } else if allowOnlineAction() { quickLook.open(near: view.window) }
     }
+    /// Tab and ⇧Tab move between the search field and the results; the field gets back the caret it had.
+    private func switchFocus() {
+        if view.window?.firstResponder === results { editSearch(selectAll: false) }
+        else if (results.result?.count ?? 0) > 0 { focusPreviewResults() }
+    }
+    /// The floating preview belongs to browsing the results, so going back to the field closes it; the side preview stays.
+    private func editSearch(selectAll: Bool) {
+        quickLook.close()
+        if selectAll { searchField.focus(selectAll: true) } else { searchField.restoreEditing(selection: resultsEditingSelection) }
+        setBrowsing(false)
+    }
     private func focusPreviewResults() {
         guard let window = view.window, window.isVisible, (window as? SearchPanel)?.hiding != true else { return }
         if window.firstResponder === searchField.editor {
@@ -1698,12 +1716,13 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     }
 
     func resumeSearchEditing(with event: NSEvent) -> Bool {
-        guard view.window?.firstResponder === results, !quickLook.isVisible,
+        guard view.window?.firstResponder === results,
               event.modifierFlags.intersection([.command, .control, .function]).isEmpty,
               let characters = event.characters else { return false }
         // An empty character string can be the first key of a dead-key sequence.
         if let first = characters.unicodeScalars.first,
            CharacterSet.controlCharacters.contains(first) || (0xf700...0xf8ff).contains(first.value) { return false }
+        quickLook.close()
         searchField.restoreEditing(selection: resultsEditingSelection)
         guard searchField.input.currentEditor() === searchField.editor else { return false }
         searchField.editor.edit(with: event)

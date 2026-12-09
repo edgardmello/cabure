@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Quartz
 import XCTest
 import CabureCore
@@ -233,6 +234,45 @@ extension M26UITests {
         XCTAssertEqual(hides, 0)
         XCTAssertTrue(controller.handleKey(key(53, time: 2 + NSEvent.doubleClickInterval / 2)))
         XCTAssertEqual(hides, 1)
+    }
+
+    func testTabSwitchesFocusAndCommandLEditsTheWholeQuery() throws {
+        let (root, store, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
+        let panel = SearchPanel(snapshot: true)
+        defer { panel.searchController.quickLook.close(); panel.close() }
+        let controller = panel.searchController
+        try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
+        panel.makeKeyAndOrderFront(nil)
+        controller.searchField.focus()
+        controller.searchField.editor.selectedRange = NSRange(location: 1, length: 0)
+        let tab = key(48, characters: "\t"), backTab = key(48, characters: "\u{19}", flags: .shift)
+        let commandY = key(16, characters: "y", flags: .command), commandL = key(37, characters: "l", flags: .command)
+
+        XCTAssertTrue(controller.handleKey(tab))
+        XCTAssertTrue(panel.firstResponder === controller.results)
+        XCTAssertTrue(controller.browsingResults)
+        XCTAssertTrue(controller.handleKey(commandY))
+        XCTAssertTrue(controller.quickLook.isVisible)
+
+        XCTAssertTrue(controller.handleKey(backTab))
+        XCTAssertTrue(panel.firstResponder === controller.searchField.editor)
+        XCTAssertEqual(controller.searchField.editor.selectedRange, NSRange(location: 1, length: 0), "Tab gives the field its caret back")
+        XCTAssertFalse(controller.quickLook.isVisible, "going back to the field closes the floating preview")
+        XCTAssertFalse(controller.browsingResults)
+
+        XCTAssertTrue(controller.handleKey(tab))
+        XCTAssertTrue(controller.handleKey(commandL))
+        XCTAssertTrue(panel.firstResponder === controller.searchField.editor)
+        XCTAssertEqual(controller.searchField.editor.selectedRange, NSRange(location: 0, length: 3), "⌘L selects the whole query")
+        XCTAssertEqual(controller.searchField.text, "row")
+    }
+
+    func testTypeFiltersMovedOffTab() {
+        XCTAssertEqual(StashShortcut.switchFocus.defaultChord, .init(keyCode: UInt32(kVK_Tab), modifiers: 0))
+        XCTAssertEqual(StashShortcut.nextFilter.defaultChord, .init(keyCode: UInt32(kVK_ANSI_RightBracket), modifiers: UInt32(cmdKey)))
+        XCTAssertEqual(StashShortcut.previousFilter.defaultChord, .init(keyCode: UInt32(kVK_ANSI_LeftBracket), modifiers: UInt32(cmdKey)))
+        let defaults = StashShortcut.allCases.map(\.defaultChord)
+        XCTAssertEqual(Set(defaults).count, defaults.count, "no two actions share a default shortcut")
     }
 
     func testPreviewsNeverTakeTheKeyboard() throws {

@@ -81,6 +81,8 @@ public enum L10n {
         "shortcut.pageDown": "Page Down",
         "shortcut.nextFilter": "Next Type Filter",
         "shortcut.previousFilter": "Previous Type Filter",
+        "shortcut.switchFocus": "Switch Between Search Field and Results",
+        "shortcut.editSearch": "Edit Search",
         "shortcut.escape": "Dismiss Preview or Panel",
         "shortcut.category": "Type Filter %@",
         "shortcut.quick": "Quick Filter %@",

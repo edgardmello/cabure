@@ -68,13 +68,18 @@ Media filters use the displayed dimensions after applying rotation metadata. Com
 | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>F</kbd> | Open search (configurable in Settings) |
 | <kbd>Return</kbd> | Open |
 | <kbd>⌘</kbd><kbd>Return</kbd> | Show in Finder |
-| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Quick Look (Space after selecting a result) |
+| <kbd>Space</kbd> / <kbd>⌘</kbd><kbd>Y</kbd> | Preview (Space after selecting a result) |
+| <kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd> | Side preview |
 | <kbd>⌘</kbd><kbd>C</kbd> / <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | Copy path, copy name |
 | <kbd>⌘</kbd><kbd>⌫</kbd> | Move to Trash |
-| <kbd>Tab</kbd> / <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd> | Switch kind |
+| <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> | Move between the search field and the results |
+| <kbd>⌘</kbd><kbd>L</kbd> | Back to the search field with the query selected |
+| <kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd>, <kbd>⌘</kbd><kbd>[</kbd> / <kbd>⌘</kbd><kbd>]</kbd> | Switch kind |
 | <kbd>⌘</kbd><kbd>/</kbd> | Syntax reference |
 
 You can also drag results into other apps. Select several results with ⇧-click, ⌘-click, ⇧↑ / ⇧↓, or ⌘A while browsing results, then drag them into a Finder folder to move them all at once (hold ⌥ to copy instead). Open, Show in Finder, Copy Path and Move to Trash act on the whole selection.
+
+While a preview is open the keyboard stays on the results, even after you click the preview: the arrows change the file being previewed, and Space, ⌘Y or Esc close it. Tab, ⌘L or typing a letter go back to the search field and close the floating preview; the side preview stays open.
 
 
 ## Build and install
