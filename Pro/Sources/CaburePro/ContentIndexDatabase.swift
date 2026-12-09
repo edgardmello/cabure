@@ -87,6 +87,14 @@ public final class ContentIndexDatabase {
         }
     }
 
+    /// Lets loadAllMetadata read paths, dates and sizes without paging through every stored body.
+    /// Building it on an existing index reads the whole table once, so call it off the main thread.
+    public func ensureMetadataIndex() {
+        writerLock.lock()
+        defer { writerLock.unlock() }
+        try? executeWriter("CREATE INDEX IF NOT EXISTS files_meta ON files(path, mtime, size);")
+    }
+
     public func loadAllMetadata() -> [String: (mtime: UInt32, size: UInt64)] {
         readerLock.lock()
         defer { readerLock.unlock() }

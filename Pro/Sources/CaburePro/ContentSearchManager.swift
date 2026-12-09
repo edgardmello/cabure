@@ -24,7 +24,7 @@ public final class ContentSearchManager: ObservableObject, SupplementarySearchPr
     private let defaults: UserDefaults
     private let database: ContentIndexDatabase?
     private let lock = NSLock()
-    private var indexedMeta: [String: (mtime: UInt32, size: UInt64)] = [:]
+    private(set) var indexedMeta: [String: (mtime: UInt32, size: UInt64)] = [:]
     private var snippetCache: [String: String] = [:]
     private var currentSources: [SearchSource] = []
     private var isPanelVisible = false
@@ -57,13 +57,27 @@ public final class ContentSearchManager: ObservableObject, SupplementarySearchPr
         self.documentsEnabled = defaults.object(forKey: "contentSearchDocuments") as? Bool ?? true
         self.includeNoiseAndPackages = defaults.object(forKey: "contentSearchIncludeNoise") as? Bool ?? false
 
-        if let db = self.database {
-            let meta = db.loadAllMetadata()
-            let currentStats = db.stats()
-            self.indexedMeta = meta
-            self.indexedFileCount = currentStats.fileCount
-            self.diskBytes = currentStats.diskBytes
+        // Reading a large content index takes seconds, so launch must not wait for it. The index queue is
+        // serial, which keeps every sync behind this load.
+        if database != nil {
+            indexQueue.async { [weak self] in self?.loadIndexedMetadata() }
         }
+    }
+
+    private func loadIndexedMetadata() {
+        guard let db = database else { return }
+        db.ensureMetadataIndex()
+        let meta = db.loadAllMetadata()
+        lock.lock()
+        // Searches made while this loaded recorded newer values; keep those.
+        indexedMeta.merge(meta) { current, _ in current }
+        lock.unlock()
+        refreshStatsOnMain()
+    }
+
+    /// Waits for work already queued on the index queue, such as the launch load.
+    func waitForIndexQueue() {
+        indexQueue.sync {}
     }
 
     public func setEnabled(_ value: Bool) {
@@ -116,6 +130,10 @@ public final class ContentSearchManager: ObservableObject, SupplementarySearchPr
         indexQueue.async { [weak self] in
             guard let self else { return }
             self.database?.clearAll()
+            // A launch load that finished after the clear above in rebuildIndex may have put old entries back.
+            self.lock.lock()
+            self.indexedMeta.removeAll()
+            self.lock.unlock()
             self.refreshStatsOnMain()
             self.scheduleBackgroundSync()
         }
