@@ -38,6 +38,8 @@ func type(_ text: String) {
     for var unit in text.utf16 {
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)!
+            // Without this the letter inherits the modifiers of the previous shortcut, so "x" after ⌘Y arrives as ⌘X.
+            event.flags = []
             event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
             event.post(tap: .cghidEventTap)
             usleep(25_000)
@@ -94,13 +96,16 @@ var finderBrowserFrames: [CGRect] = []
 var panelFrame = CGRect.zero
 var failures: [String] = []
 var panelUp = false
-func step(_ name: String, expectPreview: Bool? = nil) {
+func step(_ name: String, expectPreview: Bool? = nil, expectField: Bool? = nil) {
     let keys = keysGoTo()
     let cabure = previews(of: "Caburé").count, finder = previews(of: "Finder").count
     print("[\(name)] keys→\(keys) focus=\(caburéFocusedRole()) caburéPreview=\(cabure) finderPreview=\(finder)")
     if finder > 0 { failures.append("\(name): Finder's Quick Look is open") }
     if panelUp && keys != "Caburé" { failures.append("\(name): keys go to \(keys) while the panel is up") }
     if let expectPreview, expectPreview != (cabure > 0) { failures.append("\(name): Caburé preview \(expectPreview ? "missing" : "still open")") }
+    if let expectField, expectField != (caburéFocusedRole() == "AXTextField") {
+        failures.append("\(name): focus \(expectField ? "should be" : "should not be") in the search field")
+    }
 }
 
 guard AXIsProcessTrusted() else { print("Grant Accessibility permission to this terminal first."); exit(1) }
@@ -138,6 +143,16 @@ if caburéFocusedRole() != listRole { failures.append("click on the side preview
 key(35, [.maskCommand, .maskShift]); wait(1.5)
 panelFrame = panelBounds() ?? panelFrame
 step("Shift+Cmd+P closes the side preview")
+// Going back to the search field closes the floating preview, whichever way you go.
+key(16, .maskCommand); wait(1.5); step("Cmd+Y before Tab", expectPreview: true, expectField: false)
+key(48); wait(1); step("Tab goes to the field", expectPreview: false, expectField: true)
+key(48); wait(1); step("Tab goes back to the results", expectField: false)
+key(48, .maskShift); wait(1); step("Shift+Tab goes to the field", expectField: true)
+key(48, .maskShift); wait(1); step("Shift+Tab goes back to the results", expectField: false)
+key(16, .maskCommand); wait(1.5); step("Cmd+Y before Cmd+L", expectPreview: true)
+key(37, .maskCommand); wait(1); step("Cmd+L goes to the field", expectPreview: false, expectField: true)
+key(48); wait(1); key(16, .maskCommand); wait(1.5); step("Cmd+Y before typing", expectPreview: true, expectField: false)
+type("x"); wait(1.5); step("typing goes to the field", expectPreview: false, expectField: true)
 key(53); wait(0.3); key(53); wait(1)
 panelUp = false
 step("Esc Esc hides the panel")

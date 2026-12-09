@@ -267,6 +267,23 @@ extension M26UITests {
         XCTAssertEqual(controller.searchField.text, "row")
     }
 
+    func testTypingInTheResultsWithThePreviewOpenGoesBackToTheField() throws {
+        let (root, store, _) = try fixture(); defer { try? FileManager.default.removeItem(at: root) }
+        let panel = SearchPanel(snapshot: true)
+        defer { panel.searchController.quickLook.close(); panel.close() }
+        let controller = panel.searchController
+        try controller.prepareSnapshot(state: "results", query: "row", options: .init(sort: .name, ascending: true), store: store, selection: 0)
+        panel.makeKeyAndOrderFront(nil)
+        XCTAssertTrue(controller.handleKey(key(48, characters: "\t")))
+        XCTAssertTrue(controller.handleKey(key(16, characters: "y", flags: .command)))
+        XCTAssertTrue(controller.quickLook.isVisible)
+        // Through the window's event routing, as a real keystroke arrives, not straight into keyDown.
+        panel.sendEvent(key(7, characters: "x", windowNumber: panel.windowNumber))
+        XCTAssertFalse(controller.quickLook.isVisible)
+        XCTAssertTrue(panel.firstResponder === controller.searchField.editor)
+        XCTAssertEqual(controller.searchField.text, "rowx")
+    }
+
     func testTypeFiltersMovedOffTab() {
         XCTAssertEqual(StashShortcut.switchFocus.defaultChord, .init(keyCode: UInt32(kVK_Tab), modifiers: 0))
         XCTAssertEqual(StashShortcut.nextFilter.defaultChord, .init(keyCode: UInt32(kVK_ANSI_RightBracket), modifiers: UInt32(cmdKey)))
