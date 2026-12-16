@@ -286,7 +286,7 @@ public struct Atom {
     }
 }
 public struct QueryDiagnostic: Equatable {
-    public enum Kind: String { case regex, kind, size, date, depth, contains, orientation, ratio, mediaAlternatives }
+    public enum Kind: String { case regex, kind, size, date, depth, contains, orientation, ratio, resolution, pixels, duration, mediaAlternatives }
     public var kind: Kind
     public var value: String = ""
     public var range: NSRange = NSRange(location: 0, length: 0)
@@ -366,6 +366,25 @@ private func parseMatcher(_ body: String, quoted: Bool, now: Date, home: String,
             }
             diagnostic = QueryDiagnostic(kind: .contains)
             return .contains(.extensions([]))
+        case "resolution":
+            let sides = value.lowercased().split(separator: "x", omittingEmptySubsequences: false)
+            if sides.count == 2, let a = UInt32(sides[0]), let b = UInt32(sides[1]), a > 0, b > 0 {
+                return .media(.resolution(short: min(a, b), long: max(a, b)))
+            }
+            diagnostic = QueryDiagnostic(kind: .resolution)
+            return .media(.invalid)
+        case "pixels":
+            if value.range(of: #"^(?:[<>]?[0-9]+|[0-9]+\.\.[0-9]+)$"#, options: .regularExpression) != nil,
+               let range = parseSize(value), let lower = UInt32(exactly: range.lowerBound),
+               let upper = UInt32(exactly: range.upperBound == UInt64.max ? UInt64(UInt32.max) : range.upperBound) {
+                return .media(.pixels(lower...upper))
+            }
+            diagnostic = QueryDiagnostic(kind: .pixels)
+            return .media(.invalid)
+        case "duration":
+            if let range = durationRange(value.lowercased()) { return .media(.duration(range)) }
+            diagnostic = QueryDiagnostic(kind: .duration)
+            return .media(.invalid)
         case "orientation":
             switch value.lowercased() {
             case "portrait": return .media(.portrait)
@@ -529,4 +548,23 @@ private func datePart(_ s: String) -> (start: Date, end: Date)? {
     let unit: Calendar.Component = parts.count == 1 ? .year : parts.count == 2 ? .month : .day
     guard let end = cal.date(byAdding: unit, value: 1, to: d) else { return nil }
     return (d, end)
+}
+
+private func durationRange(_ value: String) -> ClosedRange<Double>? {
+    func seconds(_ text: String) -> Double? {
+        let multiplier: Double
+        switch text.last {
+        case "s": multiplier = 1
+        case "m": multiplier = 60
+        case "h": multiplier = 3600
+        default: return nil
+        }
+        guard let n = Double(text.dropLast()), n >= 0, (n * multiplier).isFinite else { return nil }
+        return n * multiplier
+    }
+    if value.hasPrefix("<"), let end = seconds(String(value.dropFirst())), end > 0 { return 0...end.nextDown }
+    if value.hasPrefix(">"), let start = seconds(String(value.dropFirst())) { return start.nextUp...Double.infinity }
+    let parts = value.components(separatedBy: "..")
+    if parts.count == 2, let a = seconds(parts[0]), let b = seconds(parts[1]), a <= b { return a...b }
+    return nil
 }

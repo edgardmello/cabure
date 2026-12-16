@@ -68,8 +68,15 @@ func typing(_ text: String, in store: IndexStore, useCache: Bool = true, output:
     for prefix in prefixes.dropLast().reversed() { _ = step(prefix) }
     return (finalCount, maximum)
 }
-guard let command = args.first else { fputs("usage: cabure scan|stats|search|explain|typing|bench|watch|m2-bench|multi-bench\n", stderr); exit(2) }
+guard let command = args.first else { fputs("usage: cabure scan|stats|interpret|search|explain|typing|bench|watch|m2-bench|multi-bench\n", stderr); exit(2) }
 switch command {
+case "interpret":
+    let preferences = UserDefaults(suiteName: AppIdentity.preferencesDomain) ?? .standard
+    guard args.count == 2, let query = NaturalSearch(args[1], preferences: preferences).query else {
+        fputs("Expected a recognizable phrase. Usage: cabure interpret 'imagens pequenas'\n", stderr)
+        exit(2)
+    }
+    print(query)
 case "multi-bench":
     multiBenchmark(db: db, args: args)
 case "watch":

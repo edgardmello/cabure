@@ -783,6 +783,29 @@ private struct SettingsForm: View {
                     ForEach(1...5, id: \.self) { count in Text(String(count)).tag(count) }
                 }
             }
+            Section(L10n.text("natural.title")) {
+                Text(L10n.text("natural.hint")).font(.callout).foregroundStyle(.secondary)
+                let provider = stylePreference("naturalProvider", fallback: "off")
+                Picker(L10n.text("natural.provider"), selection: provider) {
+                    Text(L10n.text("natural.rules")).tag("off")
+                    Text(L10n.text("natural.ollama")).tag("ollama")
+                    Text(L10n.text("natural.studio")).tag("studio")
+                }
+                if provider.wrappedValue != "off" {
+                    let ollama = provider.wrappedValue == "ollama"
+                    TextField(L10n.text("natural.model"), text: stylePreference(ollama ? "naturalOllama" : "naturalStudio",
+                                                                                fallback: ollama ? "qwen3.5:4b-nvfp4" : ""))
+                    Text(L10n.text("natural.privacy")).font(.caption).foregroundStyle(.secondary)
+                }
+                let small = stylePreference("naturalSmallMB", fallback: 1)
+                let large = stylePreference("naturalLargeMB", fallback: 100)
+                Stepper(L10n.text("natural.small", String(small.wrappedValue)), value: small, in: 1...max(1, large.wrappedValue - 1))
+                Stepper(L10n.text("natural.large", String(large.wrappedValue)), value: large, in: (small.wrappedValue + 1)...100000)
+                Text(L10n.text("natural.aliasHint")).font(.caption).foregroundStyle(.secondary)
+                TextEditor(text: stylePreference("naturalAliases", fallback: ""))
+                    .font(.system(.body, design: .monospaced)).frame(height: 64)
+                    .accessibilityLabel(L10n.text("natural.aliases"))
+            }
             Section(L10n.text("settings.search.results")) {
                 Toggle(L10n.text("settings.search.showHints"), isOn: preference("showSearchHints"))
                 Picker(L10n.text("settings.interface.defaultResults"), selection: preference("showRecentByDefault", default: true)) {

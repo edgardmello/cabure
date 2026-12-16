@@ -49,7 +49,7 @@ final class FieldToolButton: NSButton {
 final class SearchField: FlippedView, NSTextFieldDelegate {
     let input = NSTextField()
     let editor = SearchEditor()
-    private let glass = NSImageView()
+    let interpret = FieldToolButton(symbol: "wand.and.stars")
     private let clear = NSButton()
     private let expand = NSButton()
     var onExpand: (() -> Void)?
@@ -58,7 +58,7 @@ final class SearchField: FlippedView, NSTextFieldDelegate {
     var boxed = false {
         didSet {
             guard boxed != oldValue else { return }
-            glass.image = Theme.symbol("magnifyingglass", size: boxed ? 14 : 19, weight: .medium)
+            interpret.image = Theme.symbol("wand.and.stars", size: boxed ? 14 : 18, weight: .medium)
             trailingTools.forEach { $0.isHidden = !boxed }
             applyFont(); needsLayout = true; needsDisplay = true
         }
@@ -105,8 +105,9 @@ final class SearchField: FlippedView, NSTextFieldDelegate {
     }
     override init(frame: NSRect) {
         super.init(frame: frame)
-        glass.image = Theme.symbol("magnifyingglass", size: 19, weight: .medium)
-        glass.contentTintColor = .secondaryLabelColor
+        interpret.image = Theme.symbol("wand.and.stars", size: 18, weight: .medium)
+        interpret.toolTip = L10n.text("natural.action")
+        interpret.setAccessibilityLabel(interpret.toolTip)
         input.font = .systemFont(ofSize: 21); input.textColor = .labelColor
         input.isBordered = false; input.drawsBackground = false; input.focusRingType = .none
         input.cell?.isScrollable = true; input.cell?.usesSingleLineMode = true
@@ -125,7 +126,7 @@ final class SearchField: FlippedView, NSTextFieldDelegate {
         expand.target = self
         expand.action = #selector(expandPressed)
         expand.isHidden = true
-        [glass, input, clear, progress, expand].forEach(addSubview)
+        [interpret, input, clear, progress, expand].forEach(addSubview)
         localize()
         updateAccessory()
     }
@@ -143,7 +144,7 @@ final class SearchField: FlippedView, NSTextFieldDelegate {
         super.layout()
         if boxed {
             let box = boxRect
-            glass.frame = NSRect(x: 18, y: (bounds.height - 18) / 2, width: 18, height: 18)
+            interpret.frame = NSRect(x: 18, y: (bounds.height - 18) / 2, width: 18, height: 18)
             var right = box.maxX - 8
             for tool in trailingTools.reversed() {
                 tool.frame = NSRect(x: right - 22, y: box.midY - 11, width: 22, height: 22)
@@ -156,7 +157,7 @@ final class SearchField: FlippedView, NSTextFieldDelegate {
             expand.frame = .zero
             return
         }
-        glass.frame = NSRect(x: 24, y: (bounds.height - 22) / 2, width: 22, height: 22)
+        interpret.frame = NSRect(x: 24, y: (bounds.height - 22) / 2, width: 22, height: 22)
         let textHeight = ceil(29 * textScale)
         setInputFrame(NSRect(x: 58, y: (bounds.height - textHeight) / 2, width: max(0, bounds.width - (showExpand ? 136 : 112)), height: textHeight))
         expand.frame = NSRect(x: bounds.width - 42, y: (bounds.height - 24) / 2, width: 24, height: 24)
