@@ -18,6 +18,8 @@ final class MediaGeometryTests: XCTestCase {
         try Data().write(to: root.appendingPathComponent("Text.txt"))
 
         let store = try index(root)
+        XCTAssertEqual(try find("pixels:<100", in: store), ["Square.jpg"])
+        XCTAssertEqual(try find("resolution:160x90", in: store), ["Rotated.jpg", "Wide.jpg"])
         XCTAssertEqual(try find("kind:image orientation:portrait", in: store), ["Rotated.jpg", "Tall.jpg"])
         XCTAssertEqual(try find("kind:image ratio:9:16", in: store), ["Rotated.jpg"])
         XCTAssertEqual(try find("ratio:16:9", in: store), ["Wide.jpg"])
@@ -52,6 +54,8 @@ final class MediaGeometryTests: XCTestCase {
         try image(at: unrelated.appendingPathComponent("Tall.jpg"), width: 90, height: 160)
 
         let store = try index(root)
+        XCTAssertEqual(try find("kind:video duration:<1s", in: store).count, 4)
+        XCTAssertEqual(try find("duration:>5s", in: store), [])
         XCTAssertEqual(try find("kind:video ratio:9:16", in: store), ["Rotated.mov", "Tall.mov"])
         let query = Query.parse("contains:kind:video orientation:portrait")
         XCTAssertEqual(try find(query.raw, in: store), ["Mixed", "Nested"])

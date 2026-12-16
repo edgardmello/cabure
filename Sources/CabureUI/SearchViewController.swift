@@ -130,6 +130,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
     }
 
     func panelDidHide() {
+        cancelInterpretation()
         lastEscape = nil
         lastHiddenAt = Date()
         searchHintTimer?.invalidate()
@@ -237,6 +238,7 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         accessories.configureStashControls(preferences: preferences) { [weak self] in self?.clearStash() }
         refreshShortcuts()
         if !snapshot { refreshStyle() } else { applyResultsLayout(); applyInterfaceChrome() }
+        searchField.interpret.onPress = { [weak self] _ in self?.interpretSearch() }
         searchField.onExpand = { [weak self] in self?.expandSearchBar() }
         syntax.onExample = { [weak self] example in
             guard let self else { return }; self.setBrowsing(false); self.searchField.text = example; self.toggleSyntax(false); self.searchField.focus(); self.startSearch()
@@ -1063,7 +1065,93 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
             indexing.updateCount(count); footer.text = L10n.text("footer.indexing", Presentation.countText(count))
         }
     }
+    private var interpretation: Task<Void, Never>?
+    private var originalPhrase: (query: String, phrase: String)?
+    private var suggestions: [String: String] = [:]
+
+    private func cancelInterpretation() {
+        interpretation?.cancel()
+        interpretation = nil
+        searchField.interpret.active = false
+        if originalPhrase?.query != searchField.text { originalPhrase = nil }
+        searchField.interpret.toolTip = L10n.text(originalPhrase == nil ? "natural.action" : "natural.restore")
+    }
+
+    private func applyInterpretation(_ query: String, original: String?) {
+        originalPhrase = original.map { (query, $0) }
+        setBrowsing(false)
+        searchField.text = query
+        searchField.restoreEditing(selection: nil)
+        if syntaxVisible { toggleSyntax(false) }
+        if barCollapsed { expandSearchBar() }
+        startSearch()
+    }
+
+    func interpretSearch() {
+        guard !searchField.editor.hasMarkedText(), !filters.additionalSelected else { return }
+        if interpretation != nil {
+            cancelInterpretation()
+            if let result = results.result { updateFooter(result) } else { footer.text = "" }
+            return
+        }
+        let text = searchField.text
+        if let originalPhrase, originalPhrase.query == text {
+            applyInterpretation(originalPhrase.phrase, original: nil)
+            return
+        }
+        guard NaturalSearch.accepts(text) else { return }
+        let plan = NaturalSearch(text, preferences: preferences)
+        let service = LocalSearchModel(preferences)
+        if let query = plan.query, plan.remaining.isEmpty || !service.enabled {
+            applyInterpretation(query, original: text)
+            return
+        }
+        guard service.enabled, !text.isEmpty else {
+            footer.warning = true
+            footer.text = L10n.text("natural.unrecognized")
+            return
+        }
+        let key = [service.provider, service.model, text].joined(separator: "\n")
+        if let cached = suggestions[key] {
+            showSuggestions(cached, local: plan.query)
+            return
+        }
+        searchField.interpret.active = true
+        searchField.interpret.toolTip = L10n.text("natural.cancel")
+        footer.text = L10n.text("natural.wait")
+        interpretation = Task { @MainActor [weak self] in
+            let result = try? await service.suggest(text)
+            guard !Task.isCancelled, let self else { return }
+            self.cancelInterpretation()
+            guard self.searchField.text == text, self.view.window?.isVisible == true else { return }
+            guard let result else {
+                if let query = plan.query { self.applyInterpretation(query, original: text) }
+                self.footer.warning = true
+                self.footer.text = L10n.text("natural.offline")
+                return
+            }
+            if self.suggestions.count >= 64 { self.suggestions.removeAll() }
+            self.suggestions[key] = result
+            self.showSuggestions(result, local: plan.query)
+        }
+    }
+
+    private func showSuggestions(_ prediction: String, local: String?) {
+        if let result = results.result { updateFooter(result) }
+        let menu = NSMenu()
+        for query in [local, prediction].compactMap({ $0 }) where menu.item(withTitle: query) == nil {
+            let item = menu.addItem(withTitle: query, action: #selector(chooseInterpretation(_:)), keyEquivalent: "")
+            item.target = self
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: searchField.bounds.maxY), in: searchField)
+    }
+
+    @objc private func chooseInterpretation(_ item: NSMenuItem) {
+        applyInterpretation(item.title, original: searchField.text)
+    }
+
     func startSearch(preserveSelection: Bool = false) {
+        cancelInterpretation()
         syncBarPresentation()
         pendingNewSearch = preserveSelection
         results.cancelPendingRefresh()
@@ -1478,6 +1566,10 @@ final class SearchViewController: NSViewController, NSWindowDelegate, NSMenuDele
         let composing = searchField.editor.hasMarkedText()
         if shortcut != .escape || composing { lastEscape = nil }
         if composing { return false }
+        if shortcut == nil, event.keyCode == 36, flags.intersection([.command, .control, .option, .shift]) == [.command, .shift] {
+            if !event.isARepeat { interpretSearch() }
+            return true
+        }
         if shortcut == .escape {
             if !event.isARepeat { handleEscape(at: event.timestamp) }
             return true

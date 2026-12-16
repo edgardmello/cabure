@@ -6,6 +6,9 @@ import ImageIO
 public enum MediaGeometryFilter: Equatable {
     case portrait, landscape, square
     case ratio(width: UInt32, height: UInt32)
+    case resolution(short: UInt32, long: UInt32)
+    case pixels(ClosedRange<UInt32>)
+    case duration(ClosedRange<Double>)
     case invalid
 
     fileprivate func matches(_ dimensions: MediaDimensions) -> Bool {
@@ -14,6 +17,14 @@ public enum MediaGeometryFilter: Equatable {
         case .landscape: return dimensions.width > dimensions.height && !dimensions.hasRatio(width: 1, height: 1)
         case .square: return dimensions.hasRatio(width: 1, height: 1)
         case .ratio(let width, let height): return dimensions.hasRatio(width: width, height: height)
+        case .resolution(let short, let long):
+            return min(dimensions.width, dimensions.height).rounded() == Double(short)
+                && max(dimensions.width, dimensions.height).rounded() == Double(long)
+        case .pixels(let range):
+            let longest = max(dimensions.width, dimensions.height)
+            return Double(range.lowerBound) <= longest && longest <= Double(range.upperBound)
+        case .duration(let range):
+            return dimensions.seconds.map(range.contains) ?? false
         case .invalid: return false
         }
     }
@@ -41,6 +52,12 @@ struct MediaFilters {
         }
     }
 
+    var needsDuration: Bool {
+        clauses.contains { clause in
+            clause.contains { if case .duration = $0.filter { return true }; return false }
+        }
+    }
+
     var isEmpty: Bool { clauses.isEmpty }
     var isInvalid: Bool { clauses.contains { $0.allSatisfy { $0.filter == .invalid } } }
 
@@ -62,7 +79,10 @@ struct MediaCandidate: Sendable {
 private struct MediaDimensions {
     let width: Double, height: Double
 
-    init?(width: Double, height: Double) {
+    let seconds: Double?
+
+    init?(width: Double, height: Double, seconds: Double? = nil) {
+        self.seconds = seconds
         guard width.isFinite, height.isFinite, width > 0, height > 0 else { return nil }
         self.width = width
         self.height = height
@@ -150,11 +170,13 @@ enum MediaGeometry {
     private static func match(_ candidate: MediaCandidate, filters: MediaFilters) async -> UInt32? {
         guard !Task.isCancelled, let stamp = Stamp(candidate.path) else { return nil }
         let key = candidate.path as NSString
-        if let cached = cache.object(forKey: key), cached.stamp == stamp {
+        let needsDuration = candidate.kind != 4 && filters.needsDuration
+        if let cached = cache.object(forKey: key), cached.stamp == stamp,
+           !needsDuration || cached.dimensions.seconds != nil {
             return filters.matches(cached.dimensions) ? candidate.id : nil
         }
         let url = URL(fileURLWithPath: candidate.path, isDirectory: false)
-        let dimensions = candidate.kind == 4 ? imageDimensions(at: url) : await videoDimensions(at: url)
+        let dimensions = candidate.kind == 4 ? imageDimensions(at: url) : await videoDimensions(at: url, needsDuration: needsDuration)
         guard !Task.isCancelled, Stamp(candidate.path) == stamp else { return nil }
         if let dimensions { cache.setObject(CachedDimensions(stamp: stamp, dimensions: dimensions), forKey: key) }
         return dimensions.map(filters.matches) == true ? candidate.id : nil
@@ -171,7 +193,7 @@ enum MediaGeometry {
         return MediaDimensions(width: (swap ? height : width).doubleValue, height: (swap ? width : height).doubleValue)
     }
 
-    private static func videoDimensions(at url: URL) async -> MediaDimensions? {
+    private static func videoDimensions(at url: URL, needsDuration: Bool) async -> MediaDimensions? {
         let asset = AVURLAsset(url: url)
         do {
             guard let track = try await asset.loadTracks(withMediaType: .video).first else { return nil }
@@ -180,7 +202,9 @@ enum MediaGeometry {
                 CMVideoFormatDescriptionGetPresentationDimensions($0, usePixelAspectRatio: true, useCleanAperture: true)
             } ?? natural
             let displayed = CGRect(origin: .zero, size: dimensions).applying(transform)
-            return MediaDimensions(width: displayed.width, height: displayed.height)
+            let seconds = needsDuration ? try? await asset.load(.duration).seconds : nil
+            return MediaDimensions(width: displayed.width, height: displayed.height,
+                                   seconds: seconds?.isFinite == true ? seconds : nil)
         } catch {
             return nil
         }

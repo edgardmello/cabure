@@ -61,6 +61,25 @@ You can paste paths straight from a terminal or editor: `file://` URLs, quoted o
 
 Media filters use the displayed dimensions after applying rotation metadata. Combine them with file names, kinds, extensions, and folder scopes using spaces. For `contains:` queries, the side preview lists the files that match the media filter inside the selected folder.
 
+## Natural language search
+
+Type a phrase and click the wand or press **⇧⌘Return**. Edit the resulting filters directly, or repeat the action to restore the phrase before editing. Typing alone still searches filenames.
+
+| Phrase | Editable filters |
+| --- | --- |
+| `catálogo do Lightroom` | `ext:lrcat` |
+| `imagens pequenas` | `kind:image size:<1mb` |
+| `pastas com vídeos verticais` | `contains:kind:video orientation:portrait` |
+| `vídeos para reels` | `kind:video ratio:9:16` |
+| `vídeos em 4K com menos de 30 segundos` | `kind:video resolution:3840x2160 duration:<30s` |
+| `fotos menores que 800 pixels` | `kind:image pixels:<800` |
+
+Resolution accepts either orientation. Pixels measure the longest side. Duration accepts seconds, minutes and hours, including ranges such as `duration:1m..2m`. Size and modification date apply to the returned item. For folders, use media filters to narrow the files inside.
+
+In **Settings → Search → Natural Language Search**, change the small and large thresholds (defaults of 1 MB and 100 MB) or add aliases, one per line. Try `raw = cr2;nef;arw` or `imóveis = /Volumes/Drive/Imoveis`. You can also quote a folder directly in a phrase, as in `vídeos em "/Volumes/Drive/My Files"`. Test the rules with `cabure interpret "imagens pequenas"`.
+
+For unfamiliar phrases, optionally select Ollama or LM Studio and enter an installed offline model ID. Start the corresponding local server. Review the suggested filters before selecting one. The app caches up to 64 suggestions in memory. If the server is unavailable the built-in rules still work.
+
 ## Keyboard
 
 These are the defaults. Most can be changed in Settings; text size, Space, the side preview arrows and the tile keys are fixed.
@@ -162,7 +181,7 @@ To uninstall, run `scripts/uninstall.sh`.
 - File-name search reads names, sizes and modification dates. Content search reads documents and images on your Mac and keeps the results there. AI topic search reads locally saved titles and conversation text from Claude Code, Codex and WorkBuddy, without uploading them.
 - The index stays on your Mac in `~/Library/Application Support/Cabure Local/` (`Cabure/` for release builds).
 - Search history (searches whose results you opened, revealed, copied or dragged) is kept in the app's preferences on your Mac. Turn it off or clear it under Settings › Saved Filters › Recent Searches.
-- The app makes no network requests of its own: there is no update check or license verification.
+- Natural language search uses built-in rules by default. When enabled, explicit requests that need a model send the phrase (including any typed path) to Ollama on 127.0.0.1 port 11434 or LM Studio on port 1234. Caburé sends no index or file contents. Use an offline model because the server controls how it processes requests.
 
 ## Current limits
 
